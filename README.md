@@ -43,6 +43,12 @@ npx -y http-server 旅遊小幫手 -p 8791 -c-1
 
 瀏覽器開 `http://localhost:8791`。電腦上可測全部功能（定位會用電腦的位置）。
 
+## 線上網址
+
+**https://migichichi627-arch.github.io/travel-helper/**（GitHub repo：migichichi627-arch/travel-helper，main 分支根目錄）
+
+改版：改好檔案後在這個資料夾執行 `git add -A`、`git commit -m "說明"`、`git push`，約 1 分鐘後網站自動更新，手機重開 APP 就會拿到新版。
+
 ## 放到手機上用
 
 手機要用**定位和相機**，網址必須是 **HTTPS**，所以要放到網路上。兩種免費做法：
