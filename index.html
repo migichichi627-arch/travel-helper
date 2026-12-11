@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>旅遊小幫手</title>
+  <meta name="theme-color" content="#0f766e">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="旅遊小幫手">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="row">
+      <select id="country" aria-label="國家"></select>
+      <select id="city" aria-label="城市"></select>
+      <button id="gps" class="icon-btn" title="用目前位置">📍</button>
+    </div>
+    <div id="locLabel" class="loc-label"></div>
+  </header>
+
+  <div id="tripBanner" class="banner" hidden></div>
+
+  <main>
+    <!-- 天氣 -->
+    <section id="tab-weather" class="tab">
+      <div id="weather" class="card">載入中…</div>
+    </section>
+
+    <!-- 匯率 -->
+    <section id="tab-fx" class="tab" hidden>
+      <div class="card">
+        <label class="fx-row">
+          <span id="fxCurLabel" class="fx-cur">JPY</span>
+          <input id="fxForeign" type="number" inputmode="decimal" placeholder="0">
+        </label>
+        <div class="fx-swap">⇅</div>
+        <label class="fx-row">
+          <span class="fx-cur">TWD 新台幣</span>
+          <input id="fxTwd" type="number" inputmode="decimal" placeholder="0">
+        </label>
+        <div id="fxQuick" class="chips"></div>
+        <div id="fxInfo" class="muted small"></div>
+      </div>
+    </section>
+
+    <!-- 拍照翻譯 -->
+    <section id="tab-ocr" class="tab" hidden>
+      <div class="card">
+        <div class="row">
+          <label class="grow">原文語言
+            <select id="ocrLang"></select>
+          </label>
+        </div>
+        <label class="btn primary block">📷 拍照／選照片
+          <input id="ocrFile" type="file" accept="image/*" capture="environment" hidden>
+        </label>
+        <img id="ocrPreview" class="preview" alt="" hidden>
+        <div id="ocrStatus" class="muted small"></div>
+        <label id="ocrTextWrap" hidden>辨識出的文字（可修改後再翻譯）
+          <textarea id="ocrText" rows="5"></textarea>
+        </label>
+        <button id="ocrTranslate" class="btn block" hidden>翻成繁體中文</button>
+        <div id="ocrResult" class="result" hidden></div>
+        <p class="muted small">免費版：文字辨識在手機上跑（第一次會下載語言檔，約 2–10 MB）；翻譯用 MyMemory 免費服務，每天約 5,000 字。手寫字、招牌藝術字辨識率較低，這時改用 Google 翻譯 App 的相機功能。</p>
+      </div>
+    </section>
+
+    <!-- 比價 -->
+    <section id="tab-price" class="tab" hidden>
+      <div class="card">
+        <label class="btn primary block">📷 拍標價／商品
+          <input id="prFile" type="file" accept="image/*" capture="environment" hidden>
+        </label>
+        <img id="prPreview" class="preview" alt="" hidden>
+        <div id="prStatus" class="muted small"></div>
+        <div id="prCands" class="chips"></div>
+        <label>品名（可改成中文，方便查台灣價）
+          <input id="prName" type="text" placeholder="例：資生堂安耐曬防曬乳 60ml">
+        </label>
+        <div class="row">
+          <label class="grow">當地價格（<span id="prCur">JPY</span>）
+            <input id="prLocal" type="number" inputmode="decimal" placeholder="0">
+          </label>
+          <label class="grow">台灣價格（NT$，選填）
+            <input id="prTw" type="number" inputmode="decimal" placeholder="查到再填">
+          </label>
+        </div>
+        <div id="prVerdict" class="result-box" hidden></div>
+        <div class="small muted">查台灣價：</div>
+        <div id="prTwLinks" class="actions"></div>
+        <div class="small muted">查當地其他店的行情：</div>
+        <div id="prLocalLinks" class="actions"></div>
+        <details id="prOcrWrap" hidden><summary class="small muted">照片辨識出的文字</summary><pre id="prOcrText" class="small"></pre></details>
+        <button id="prClear" class="btn sm">清除重來</button>
+      </div>
+      <div class="card">
+        <b>🛃 能不能帶回台灣</b>
+        <div id="prCustoms"></div>
+      </div>
+    </section>
+
+    <!-- 行前：出發時間＋檢核清單 -->
+    <section id="tab-trip" class="tab" hidden>
+      <div class="card">
+        <b>✈️ 建議出發時間</b>
+        <div class="row">
+          <label class="grow">航班號碼
+            <input id="tpFlight" type="text" placeholder="例：BR198" autocapitalize="characters">
+          </label>
+          <label class="grow">起飛時間（當地）
+            <input id="tpTime" type="datetime-local">
+          </label>
+        </div>
+        <label>出發機場
+          <select id="tpAirport"></select>
+        </label>
+        <input id="tpOther" type="text" placeholder="機場名稱，例：成田機場 第二航廈" hidden>
+        <label>從哪裡出發
+          <div class="row">
+            <input id="tpOrigin" type="text" placeholder="地址或地標，例：板橋車站">
+            <button id="tpGps" class="btn" title="用目前位置">📍</button>
+          </div>
+        </label>
+        <div class="row">
+          <label class="grow">交通方式
+            <select id="tpMode">
+              <option value="car">開車／計程車</option>
+              <option value="transit">捷運／客運／火車</option>
+            </select>
+          </label>
+          <label class="grow">路程（分鐘）
+            <input id="tpTravel" type="number" inputmode="numeric" min="0">
+          </label>
+        </div>
+        <button id="tpEst" class="btn block">🚗 自動估算車程</button>
+        <div id="tpEstMsg" class="muted small"></div>
+        <div class="row">
+          <label class="grow">提早到機場
+            <select id="tpEarly">
+              <option value="180">3 小時（國際線建議）</option>
+              <option value="150">2.5 小時</option>
+              <option value="120">2 小時（已線上報到、只有手提）</option>
+              <option value="60">1 小時（國內線）</option>
+            </select>
+          </label>
+        </div>
+        <label class="inline"><input id="tpPeak" type="checkbox"> 連假／出國旺季（多留 30 分）</label>
+      </div>
+      <div id="tpResult" class="card"></div>
+
+      <div class="card">
+        <b>🧳 行前檢核清單</b>
+        <div id="ckProgress"></div>
+        <div id="ckList"></div>
+        <div class="row">
+          <input id="ckNew" type="text" placeholder="自己加項目，例：幫植物找人澆水">
+          <button id="ckAdd" class="btn">加入</button>
+        </div>
+        <button id="ckReset" class="btn sm">清除勾選</button>
+      </div>
+    </section>
+
+    <!-- 廁所 -->
+    <section id="tab-wc" class="tab" hidden>
+      <div class="card">
+        <div id="wcCats" class="chips"></div>
+        <div class="row">
+          <label class="grow">範圍
+            <select id="wcRadius">
+              <option value="300">300 公尺</option>
+              <option value="600" selected>600 公尺</option>
+              <option value="1000">1 公里</option>
+              <option value="2000">2 公里</option>
+            </select>
+          </label>
+          <button id="wcSearch" class="btn primary">🚻 找附近</button>
+        </div>
+        <a id="wcMap" class="btn block" target="_blank" rel="noopener">🗺️ 急！直接用地圖 App 搜廁所</a>
+        <div id="wcNote" class="muted small"></div>
+      </div>
+      <div id="wcList"></div>
+    </section>
+
+    <!-- 歷史導覽 -->
+    <section id="tab-guide" class="tab" hidden>
+      <div class="card">
+        <div class="row">
+          <label class="grow">範圍
+            <select id="gdRadius">
+              <option value="1000">1 公里</option>
+              <option value="3000" selected>3 公里</option>
+              <option value="10000">10 公里</option>
+            </select>
+          </label>
+          <label class="grow">資料語言
+            <select id="gdLang">
+              <option value="zh">中文維基</option>
+              <option value="en">英文維基（景點較多）</option>
+            </select>
+          </label>
+        </div>
+        <button id="gdSearch" class="btn primary block">🏛️ 看附近景點</button>
+        <div class="muted small">每個景點先給一兩句概述，有興趣再點「繼續閱讀」。</div>
+      </div>
+      <div id="gdList"></div>
+    </section>
+  </main>
+
+  <nav class="tabbar">
+    <button data-tab="weather" class="on">🌤️<span>天氣</span></button>
+    <button data-tab="fx">💱<span>匯率</span></button>
+    <button data-tab="ocr">📷<span>翻譯</span></button>
+    <button data-tab="price">💰<span>比價</span></button>
+    <button data-tab="wc">🚻<span>廁所</span></button>
+    <button data-tab="guide">🏛️<span>導覽</span></button>
+    <button data-tab="trip">🧳<span>行前</span></button>
+  </nav>
+
+  <script src="data.js"></script>
+  <script src="rules.js"></script>
+  <script src="app.js"></script>
+  <script src="more.js"></script>
+</body>
+</html>
