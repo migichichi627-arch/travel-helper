@@ -621,7 +621,6 @@ async function searchGuide() {
         `<div class="full" id="gdFull${i}" hidden>${esc(full)}</div>` +
         `<div class="actions">` +
         `<button class="btn sm" data-more="${i}">📖 繼續閱讀</button>` +
-        `<button class="btn sm" data-say="${i}">🔊 朗讀</button>` +
         `<a class="btn sm" href="https://${lang}.wikipedia.org/wiki/${encodeURIComponent(p.title)}" target="_blank" rel="noopener">維基全文 ↗</a>` +
         `<a class="btn sm" href="${mapLink(pLat, pLon, p.title)}" target="_blank" rel="noopener">🧭 怎麼去</a>` +
         `</div></div>`;
@@ -632,11 +631,6 @@ async function searchGuide() {
       el.hidden = !el.hidden;
       el.previousElementSibling.querySelector('.summary').hidden = !el.hidden;
       b.textContent = el.hidden ? '📖 繼續閱讀' : '收起';
-    }));
-    list.querySelectorAll('[data-say]').forEach((b) => (b.onclick = () => {
-      const i = +b.dataset.say;
-      const el = $('gdFull' + i);
-      speak(el.hidden ? firstSentences(pages[i].extract, lang) : pages[i].extract, lang);
     }));
   } catch (e) {
     list.innerHTML = `<div class="item error">導覽載入失敗：${esc(e.message)}${state.country.id === 'CN' ? '（中國當地網路連不到維基百科）' : ''}</div>`;
@@ -655,13 +649,7 @@ function firstSentences(text, lang) {
   return out.trim();
 }
 
-function speak(text, lang) {
-  if (!('speechSynthesis' in window)) return alert('這台裝置不支援朗讀');
-  speechSynthesis.cancel();
-  const u = new SpeechSynthesisUtterance(text);
-  u.lang = lang === 'zh' ? 'zh-TW' : 'en-US';
-  speechSynthesis.speak(u);
-}
+
 
 // ───────────── 啟動 ─────────────
 function init() {
