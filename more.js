@@ -3,6 +3,7 @@
 
 // ═════════════ 比價 ═════════════
 let priceOcrText = '';
+let pricePhoto = null; // 最後拍的商品照片，用來以圖搜尋
 
 // 從照片文字找出可能的價格；有貨幣符號、「税込」等字樣的優先
 function priceCandidates(text) {
@@ -131,13 +132,28 @@ function renderCustoms() {
 }
 
 function initPrice() {
-  $('prFile').onchange = (e) => { const f = e.target.files[0]; if (f) priceOcr(f); e.target.value = ''; };
+  $('prFile').onchange = (e) => {
+    const f = e.target.files[0];
+    if (f) { pricePhoto = f; $('prImgWrap').hidden = false; priceOcr(f); }
+    e.target.value = '';
+  };
+  // 以圖搜尋：用系統分享選單把照片交給 Google App（智慧鏡頭）
+  $('prShare').onclick = async () => {
+    if (!pricePhoto) return;
+    const file = new File([pricePhoto], pricePhoto.name || 'photo.jpg', { type: pricePhoto.type || 'image/jpeg' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file] }); } catch (e) { /* 使用者取消 */ }
+    } else {
+      alert('這個瀏覽器不能直接分享照片，請按「開 Google 智慧鏡頭」再選這張照片。');
+    }
+  };
   ['prName', 'prLocal', 'prTw'].forEach((id) => ($(id).oninput = calcPrice));
   $('prClear').onclick = () => {
     ['prName', 'prLocal', 'prTw'].forEach((id) => ($(id).value = ''));
     priceOcrText = '';
     $('prCands').innerHTML = ''; $('prStatus').textContent = '';
     $('prPreview').hidden = true; $('prOcrWrap').hidden = true;
+    pricePhoto = null; $('prImgWrap').hidden = true;
     calcPrice();
   };
 }
