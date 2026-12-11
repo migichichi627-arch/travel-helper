@@ -74,7 +74,7 @@ function applyCountry(reset) {
   const c = state.country;
   $('city').innerHTML = c.cities.map((x, i) => `<option value="${i}">${x[0]}</option>`).join('');
   // 翻譯語言、廁所類別、匯率跟著國家換
-  $('ocrLang').innerHTML = c.langs.map((l) => `<option value="${l}">${LANGS[l].name}</option>`).join('') +
+  $('ocrLang').innerHTML = $('zhLang').innerHTML = c.langs.map((l) => `<option value="${l}">${LANGS[l].name}</option>`).join('') +
     `<option disabled>──────</option>` +
     Object.keys(LANGS).filter((l) => !c.langs.includes(l)).map((l) => `<option value="${l}">${LANGS[l].name}</option>`).join('');
   renderWcCats();
@@ -339,22 +339,42 @@ function chunks(text) {
   return out;
 }
 
+// 用 MyMemory 翻一段文字（自動切段）
+async function mt(text, src, tgt) {
+  const parts = [];
+  for (const c of chunks(text)) {
+    const d = await getJSON(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(c)}&langpair=${src}|${tgt}`);
+    if (d.quotaFinished || d.responseStatus === 429) throw new Error('今天的免費翻譯額度用完了，明天會恢復');
+    if (d.responseStatus !== 200) throw new Error(d.responseDetails || '翻譯服務錯誤');
+    parts.push(d.responseData.translatedText);
+  }
+  return parts.join('\n');
+}
+
 async function translate() {
   const text = $('ocrText').value.trim();
   if (!text) return;
-  const src = LANGS[$('ocrLang').value].mt;
   const res = $('ocrResult');
   res.hidden = false;
   res.textContent = '翻譯中…';
   try {
-    const parts = [];
-    for (const c of chunks(text)) {
-      const d = await getJSON(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(c)}&langpair=${src}|zh-TW`);
-      if (d.quotaFinished || d.responseStatus === 429) throw new Error('今天的免費翻譯額度用完了，明天會恢復');
-      if (d.responseStatus !== 200) throw new Error(d.responseDetails || '翻譯服務錯誤');
-      parts.push(d.responseData.translatedText);
-    }
-    res.textContent = parts.join('\n');
+    res.textContent = await mt(text, LANGS[$('ocrLang').value].mt, 'zh-TW');
+  } catch (e) {
+    res.innerHTML = `<span class="error">翻譯失敗：${esc(e.message)}</span>`;
+  }
+}
+
+// 中文 → 當地語言
+async function translateZh() {
+  const text = $('zhText').value.trim();
+  if (!text) return;
+  const res = $('zhResult');
+  res.hidden = false;
+  $('zhActions').hidden = true;
+  res.textContent = '翻譯中…';
+  try {
+    res.textContent = await mt(text, 'zh-TW', LANGS[$('zhLang').value].mt);
+    $('zhActions').hidden = false;
   } catch (e) {
     res.innerHTML = `<span class="error">翻譯失敗：${esc(e.message)}</span>`;
   }
@@ -363,6 +383,20 @@ async function translate() {
 function initOcr() {
   $('ocrFile').onchange = (e) => { const f = e.target.files[0]; if (f) runOcr(f); e.target.value = ''; };
   $('ocrTranslate').onclick = translate;
+  $('zhTranslate').onclick = translateZh;
+  $('zhCopy').onclick = async () => {
+    try { await navigator.clipboard.writeText($('zhResult').textContent); $('zhCopy').textContent = '✅ 已複製'; }
+    catch { $('zhCopy').textContent = '複製失敗，請長按文字'; }
+    setTimeout(() => ($('zhCopy').textContent = '📋 複製'), 1500);
+  };
+  $('zhSpeak').onclick = () => {
+    if (!window.speechSynthesis) return alert('這個瀏覽器不支援朗讀');
+    const u = new SpeechSynthesisUtterance($('zhResult').textContent);
+    u.lang = LANGS[$('zhLang').value].mt;
+    speechSynthesis.cancel();
+    speechSynthesis.speak(u);
+  };
+  $('zhLang').onchange = () => { $('zhResult').hidden = true; $('zhActions').hidden = true; };
 }
 
 // ───────────── 附近：廁所／藥局（OpenStreetMap Overpass）─────────────

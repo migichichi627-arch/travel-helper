@@ -100,6 +100,21 @@
         <div id="ocrResult" class="result" hidden></div>
         <p class="muted small">免費版：文字辨識在手機上跑（第一次會下載語言檔，約 2–10 MB）；翻譯用 MyMemory 免費服務，每天約 5,000 字。手寫字、招牌藝術字辨識率較低，這時改用 Google 翻譯 App 的相機功能。</p>
       </div>
+      <div class="card">
+        <h3 style="margin:0">✍️ 中文翻外文</h3>
+        <label>翻成
+          <select id="zhLang"></select>
+        </label>
+        <label>輸入中文
+          <textarea id="zhText" rows="3" placeholder="例如：請問廁所在哪裡？"></textarea>
+        </label>
+        <button id="zhTranslate" class="btn primary block">翻譯</button>
+        <div id="zhResult" class="result" style="font-size:22px" hidden></div>
+        <div id="zhActions" class="actions" hidden>
+          <button id="zhCopy" class="btn sm">📋 複製</button>
+          <button id="zhSpeak" class="btn sm">🔊 念出來</button>
+        </div>
+      </div>
     </section>
 
     <!-- 行前：出發時間＋檢核清單 -->
