@@ -6,11 +6,11 @@
   <title>旅遊小幫手</title>
   <meta name="theme-color" content="#ecdac5">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="icon" href="icon-192.png?v=30" type="image/png">
-  <link rel="apple-touch-icon" href="icon-192.png?v=30">
+  <link rel="icon" href="icon-192.png?v=31" type="image/png">
+  <link rel="apple-touch-icon" href="icon-192.png?v=31">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="旅遊小幫手">
-  <link rel="stylesheet" href="style.css?v=30">
+  <link rel="stylesheet" href="style.css?v=31">
 </head>
 <body>
   <!-- 主選單：一打開 App 先看到這頁 -->
@@ -22,7 +22,7 @@
     </div>
     <div class="home-grid">
       <button data-go="trip" class="home-card wide"><i class="tic"></i><span><b>行前準備</b><small>出發時間、行前清單</small></span></button>
-      <button data-go="price" class="home-card"><i class="tic"></i><b>匯率比價</b><small>換算匯率、拍照比價</small></button>
+      <button data-go="price" class="home-card"><i class="tic"></i><b>匯率比價</b><small>換算匯率、圖片比價</small></button>
       <button data-go="ocr" class="home-card"><i class="tic"></i><b>翻譯</b><small>拍照翻譯、中文翻外文</small></button>
       <button data-go="wc" class="home-card"><i class="tic"></i><b>附近</b><small>廁所、藥局、餐廳</small></button>
       <button data-go="guide" class="home-card"><i class="tic"></i><b>導覽</b><small>附近景點介紹</small></button>
@@ -65,19 +65,18 @@
         <div id="fxInfo" class="muted small"></div>
       </div>
       <div class="card">
-        <b>💰 拍照比價</b>
-        <label class="btn primary block">📷 拍標價／商品
-          <input id="prFile" type="file" accept="image/*" capture="environment" hidden>
+        <b>💰 圖片比價</b>
+        <label class="btn primary block">🖼️ 選圖片（相簿、截圖或拍照）
+          <input id="prFile" type="file" accept="image/*" hidden>
         </label>
         <img id="prPreview" class="preview" alt="" hidden>
-        <div id="prImgWrap" class="img-search">
-          <div class="small"><b>🔍 用照片找台灣價</b>（不用打品名）</div>
-          <div class="actions">
-            <button id="prShare" class="btn sm primary">📤 照片傳給 Google 搜圖</button>
-            <a class="btn sm" href="https://lens.google.com/" target="_blank" rel="noopener">🔍 開 Google 智慧鏡頭 ↗</a>
-          </div>
-          <div class="muted small">先按上面「拍標價／商品」拍照，再按「照片傳給 Google 搜圖」，在分享選單選 Google App，就會找同款商品和價格。也可以直接開 Google 智慧鏡頭選照片，或用蝦皮 App 搜尋列的📷。</div>
+        <div id="prImgWrap" class="img-search" hidden>
+          <button id="prShare" class="btn primary block">🔍 用這張圖找台灣價</button>
+          <div class="muted small">會打開分享選單，選「Google」App 就能看到同款商品和各家價格。沒有 Google App 的話，按 <a href="https://lens.google.com/" target="_blank" rel="noopener">Google 智慧鏡頭 ↗</a> 再選這張圖。</div>
         </div>
+        <details class="pr-more">
+          <summary>💰 算算划不划算（選填）</summary>
+          <button id="prOcrBtn" class="btn sm">🔎 從圖片抓價格和品名</button>
         <div id="prStatus" class="muted small"></div>
         <div id="prCands" class="chips"></div>
         <label>品名（可改成中文，方便查台灣價）
@@ -97,6 +96,7 @@
         <div class="small muted">查當地其他店的行情：</div>
         <div id="prLocalLinks" class="actions"></div>
         <details id="prOcrWrap" hidden><summary class="small muted">照片辨識出的文字</summary><pre id="prOcrText" class="small"></pre></details>
+        </details>
         <button id="prClear" class="btn sm">清除重來</button>
       </div>
       <div class="card">
@@ -257,9 +257,9 @@
     <button data-tab="guide"><i class="tic"></i><span>導覽</span></button>
   </nav>
 
-  <script src="data.js?v=30"></script>
-  <script src="rules.js?v=30"></script>
-  <script src="app.js?v=30"></script>
-  <script src="more.js?v=30"></script>
+  <script src="data.js?v=31"></script>
+  <script src="rules.js?v=31"></script>
+  <script src="app.js?v=31"></script>
+  <script src="more.js?v=31"></script>
 </body>
 </html>
