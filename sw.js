@@ -1,6 +1,6 @@
 // 離線快取：APP 畫面檔；API 資料不經過這裡（由 app.js 自己存 localStorage）
-const CACHE = 'travel-v14';
-const SHELL = ['./', 'index.html', 'style.css', 'app.js', 'data.js', 'rules.js', 'more.js', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png'];
+const CACHE = 'travel-v19';
+const SHELL = ['./', 'index.html', 'style.css', 'app.js', 'data.js', 'rules.js', 'more.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
