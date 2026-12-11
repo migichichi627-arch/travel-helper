@@ -143,6 +143,21 @@ function initTabs() {
     };
   });
 }
+// 主選單：點卡片進入功能，🏠 回主選單
+function initHome() {
+  document.querySelectorAll('#home [data-go]').forEach((b) => (b.onclick = () => {
+    $('home').hidden = true;
+    document.querySelector(`.tabbar button[data-tab="${b.dataset.go}"]`).click();
+    window.scrollTo(0, 0);
+  }));
+  $('goHome').onclick = () => { updateHomeLoc(); $('home').hidden = false; };
+  updateHomeLoc();
+}
+function updateHomeLoc() {
+  const c = state.country, city = $('city').selectedOptions[0]?.textContent || '';
+  if (c) $('homeLoc').textContent = `目前：${c.flag} ${c.name}${state.loc?.gps ? '・目前位置' : city ? '・' + city : ''}`;
+}
+
 function loadTab() {
   if (state.tab === 'price' && !state.loaded.fx) loadFx();
   window.onTabShow?.(state.tab); // more.js 的分頁
@@ -658,6 +673,7 @@ function init() {
   $('wcSearch').onclick = searchWc;
   $('gdSearch').onclick = searchGuide;
   initCountry();
+  initHome();
   if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
 }
 init();

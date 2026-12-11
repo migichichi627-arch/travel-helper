@@ -6,15 +6,32 @@
   <title>旅遊小幫手</title>
   <meta name="theme-color" content="#ecdac5">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="icon" href="icon-192.png?v=26" type="image/png">
-  <link rel="apple-touch-icon" href="icon-192.png?v=26">
+  <link rel="icon" href="icon-192.png?v=27" type="image/png">
+  <link rel="apple-touch-icon" href="icon-192.png?v=27">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="旅遊小幫手">
-  <link rel="stylesheet" href="style.css?v=26">
+  <link rel="stylesheet" href="style.css?v=27">
 </head>
 <body>
+  <!-- 主選單：一打開 App 先看到這頁 -->
+  <section id="home" class="home">
+    <div class="home-hero">
+      <img src="icon-512.png" alt="" class="home-logo">
+      <h1>旅遊小幫手</h1>
+      <p id="homeLoc" class="muted"></p>
+    </div>
+    <div class="home-grid">
+      <button data-go="trip" class="home-card wide"><i class="tic"></i><span><b>行前準備</b><small>出發時間、行前清單</small></span></button>
+      <button data-go="price" class="home-card"><i class="tic"></i><b>匯率比價</b><small>換算匯率、拍照比價</small></button>
+      <button data-go="ocr" class="home-card"><i class="tic"></i><b>翻譯</b><small>拍照翻譯、中文翻外文</small></button>
+      <button data-go="wc" class="home-card"><i class="tic"></i><b>附近</b><small>廁所、藥局、餐廳</small></button>
+      <button data-go="guide" class="home-card"><i class="tic"></i><b>導覽</b><small>附近景點介紹</small></button>
+    </div>
+  </section>
+
   <header class="top">
     <div class="row">
+      <button id="goHome" class="icon-btn" title="回主選單">🏠</button>
       <select id="country" aria-label="國家"></select>
       <select id="city" aria-label="城市"></select>
       <button id="gps" class="icon-btn" title="用目前位置">📍</button>
@@ -232,9 +249,9 @@
     <button data-tab="guide"><i class="tic"></i><span>導覽</span></button>
   </nav>
 
-  <script src="data.js?v=26"></script>
-  <script src="rules.js?v=26"></script>
-  <script src="app.js?v=26"></script>
-  <script src="more.js?v=26"></script>
+  <script src="data.js?v=27"></script>
+  <script src="rules.js?v=27"></script>
+  <script src="app.js?v=27"></script>
+  <script src="more.js?v=27"></script>
 </body>
 </html>
