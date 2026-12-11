@@ -367,15 +367,16 @@ function initOcr() {
 
 // ───────────── 附近：廁所／藥局（OpenStreetMap Overpass）─────────────
 const WC_CATS = {
-  toilets: { name: '🚻 公廁', q: 'nwr["amenity"="toilets"]' },
+  toilets: { name: '🚻 廁所', q: 'nwr["amenity"="toilets"]' },
   konbini: { name: '🏪 便利商店', q: 'nwr["shop"="convenience"]' },
+  rx: { name: '💊 藥局', q: ['nwr["amenity"="pharmacy"]', 'nwr["shop"="chemist"]'] },
   station: { name: '🚉 車站', q: 'nwr["railway"="station"]' },
   food: { name: '🍔 連鎖速食/咖啡', q: 'nwr["amenity"~"^(fast_food|cafe)$"]["brand"]' },
   mall: { name: '🛍️ 百貨商場', q: 'nwr["shop"~"^(mall|department_store)$"]' },
-  rx: { name: '💊 藥局', q: ['nwr["amenity"="pharmacy"]', 'nwr["shop"="chemist"]'] },
 };
 let wcOn = new Set();
-const rxOnly = () => wcOn.size === 1 && wcOn.has('rx'); // 只勾藥局時，說明與地圖保底改成找藥局
+// 只勾了藥局（沒勾其他）時，地圖保底改搜藥局
+const rxOnly = () => wcOn.size === 1 && wcOn.has('rx');
 
 function renderWcCats() {
   wcOn = new Set(state.country.cats);
@@ -384,12 +385,12 @@ function renderWcCats() {
     const k = b.dataset.k;
     wcOn.has(k) ? wcOn.delete(k) : wcOn.add(k);
     b.classList.toggle('on', wcOn.has(k));
-    updateNearHints();
+    updateWcNote();
   }));
-  updateNearHints();
+  updateWcNote();
 }
 
-function updateNearHints() {
+function updateWcNote() {
   const notes = {
     JP: '日本便利商店多數可借廁所（先打聲招呼），車站廁所免費。',
     KR: '韓國地鐵站幾乎都有免費廁所，是最穩的選擇。',
@@ -402,11 +403,11 @@ function updateNearHints() {
     US: 'CVS、Walgreens 等可買成藥；處方藥需要美國醫師處方。',
     CN: '藥店（药店／药房）很多，招牌常見綠色十字。',
   };
-  const id = state.country.id;
-  const wcNote = notes[id] || '歐洲公廁常要收費（約 0.5–1 歐元），備零錢；車站、百貨、速食店是常見選擇。';
-  const rxNote = rxNotes[id] || '歐洲藥局認綠色十字招牌，成藥多半也要跟藥師買；週日常只剩值班藥局營業。';
-  const note = rxOnly() ? rxNote : wcOn.has('rx') ? `${wcNote} ${rxNote}` : wcNote;
-  $('wcNote').textContent = note + (state.country.note ? ' ' + state.country.note : '');
+  const parts = [];
+  if (!rxOnly()) parts.push(notes[state.country.id] || '歐洲公廁常要收費（約 0.5–1 歐元），備零錢；車站、百貨、速食店是常見選擇。');
+  if (wcOn.has('rx')) parts.push(rxNotes[state.country.id] || '歐洲藥局認綠色十字招牌，成藥多半也要跟藥師買；週日常只剩值班藥局營業。');
+  if (state.country.note) parts.push(state.country.note);
+  $('wcNote').textContent = parts.join(' ');
   $('wcMap').textContent = `🗺️ 急！直接用地圖 App 搜${rxOnly() ? '藥局' : '廁所'}`;
   if (state.loc) $('wcMap').href = wcMapSearch();
 }
