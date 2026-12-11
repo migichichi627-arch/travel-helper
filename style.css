@@ -192,3 +192,10 @@ label.inline input { width: auto; min-height: 0; }
 .hm span { font-size: 14px; color: var(--muted); }
 .flight-mem { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 6px 0 2px; }
 input[type=checkbox] { accent-color: var(--main); }
+#tpDir { margin: 8px 0 4px; }
+#tpDir button.on { background: var(--card); }
+.opt { display: block; width: 100%; text-align: left; margin: 6px 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); font: inherit; color: var(--text); }
+.opt.on { border: 2px solid var(--main); background: var(--main-soft); }
+.opt-head { display: flex; justify-content: space-between; gap: 8px; }
+.opt .small { display: block; margin-top: 2px; }
+.opt .tag { margin-top: 4px; margin-right: 4px; }

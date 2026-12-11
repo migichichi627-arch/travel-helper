@@ -171,13 +171,64 @@ const AIRPORTS = {
   TSA: { name: '台北松山機場', lat: 25.0694, lon: 121.5525, tw: true },
   RMQ: { name: '台中國際機場', lat: 24.2647, lon: 120.6206, tw: true },
   KHH: { name: '高雄國際機場', lat: 22.5771, lon: 120.3500, tw: true },
-  OTHER: { name: '其他機場（回程等）' },
+  OTHER: { name: '其他機場（自己輸入）' },
 };
+
+// 回程用：國外機場（rail：往機場的軌道交通提示）
+const FOREIGN_AIRPORTS = {
+  JP: { NRT: ['成田機場', 35.7720, 140.3929, '京成 Skyliner：上野→約 45 分；JR N\'EX：東京→約 60 分'],
+    HND: ['羽田機場', 35.5494, 139.7798, '京急：品川→約 15 分；東京單軌電車：濱松町→約 15 分'],
+    KIX: ['關西機場', 34.4320, 135.2304, '南海 Rapi:t：難波→約 40 分；JR Haruka：京都→約 80 分'],
+    NGO: ['中部機場', 34.8584, 136.8054, '名鐵 μSKY：名古屋→約 30 分'],
+    CTS: ['新千歲機場', 42.7752, 141.6923, 'JR 快速 Airport：札幌→約 40 分'],
+    FUK: ['福岡機場', 33.5859, 130.4510, '地鐵空港線：博多→約 5 分'],
+    OKA: ['那霸機場', 26.2060, 127.6466, '單軌電車 Yui Rail：縣廳前→約 15 分'] },
+  KR: { ICN: ['仁川機場', 37.4602, 126.4407, 'AREX 直達車：首爾站→約 45 分'],
+    GMP: ['金浦機場', 37.5583, 126.7906, 'AREX／地鐵 5、9 號線：首爾站→約 20 分'],
+    PUS: ['金海機場', 35.1795, 128.9382, '釜山金海輕軌，或機場巴士'] },
+  US: { LAX: ['洛杉磯機場', 33.9416, -118.4085, 'FlyAway 巴士：Union Station→約 50 分'],
+    SFO: ['舊金山機場', 37.6213, -122.3790, 'BART：市區→約 30 分'],
+    JFK: ['紐約 JFK 機場', 40.6413, -73.7781, 'AirTrain＋地鐵或 LIRR'],
+    SEA: ['西雅圖機場', 47.4502, -122.3088, 'Link 輕軌：市區→約 40 分'] },
+  CN: { PVG: ['上海浦東機場', 31.1443, 121.8083, '磁浮或地鐵 2 號線'],
+    PEK: ['北京首都機場', 40.0799, 116.6031, '首都機場線：東直門→約 20 分'],
+    CAN: ['廣州白雲機場', 23.3924, 113.2988, '地鐵 3 號線北延段'] },
+  EU: { CDG: ['巴黎戴高樂機場', 49.0097, 2.5479, 'RER B：巴黎北站→約 35 分'],
+    LHR: ['倫敦希斯洛機場', 51.4700, -0.4543, 'Heathrow Express：帕丁頓→約 15 分'],
+    FRA: ['法蘭克福機場', 50.0379, 8.5622, 'S-Bahn S8/S9：中央車站→約 12 分'],
+    AMS: ['阿姆斯特丹機場', 52.3105, 4.7683, '火車：中央車站→約 15 分'] },
+};
+const foreignAp = (code) => { for (const g of Object.values(FOREIGN_AIRPORTS)) if (g[code]) { const [name, lat, lon, rail] = g[code]; return { name, lat, lon, rail }; } };
+
+const MODES = {
+  go: [['car', '🚗 開車／計程車'], ['hsr', '🚄 台灣高鐵'], ['tra', '🚆 台鐵火車'], ['transit', '🚇 捷運／客運']],
+  back: [['car', '🚕 計程車／開車'], ['transit', '🚆 電車／機場巴士']],
+};
+const MODE_ICON = { car: '🚗', hsr: '🚄', tra: '🚆', transit: '🚇' };
+
+// 高鐵站（從南港起算的大約行車分鐘）
+const HSR = [['南港', 25.0531, 121.6070, 0], ['台北', 25.0478, 121.5170, 8], ['板橋', 25.0138, 121.4637, 17], ['桃園', 25.0130, 121.2150, 33],
+  ['新竹', 24.8080, 121.0403, 48], ['苗栗', 24.6056, 120.8254, 60], ['台中', 24.1121, 120.6157, 72], ['彰化', 23.8740, 120.5745, 84],
+  ['雲林', 23.7365, 120.4163, 95], ['嘉義', 23.4594, 120.3233, 107], ['台南', 22.9248, 120.2857, 125], ['左營', 22.6873, 120.3077, 140]];
+// 高鐵下車站 → 機場（含等車）
+const HSR_EXIT = { TPE1: ['桃園', 25, '機場捷運'], TPE2: ['桃園', 25, '機場捷運'], TSA: ['台北', 20, '捷運／計程車'], RMQ: ['台中', 30, '計程車'], KHH: ['左營', 35, '高雄捷運紅線'] };
+// 台鐵下車站 → 機場
+const TRA_EXIT = {
+  TPE1: [['台北', 25.0478, 121.5170, 45, '機場捷運直達車'], ['桃園', 24.9893, 121.3134, 45, '公車']],
+  TPE2: [['台北', 25.0478, 121.5170, 45, '機場捷運直達車'], ['桃園', 24.9893, 121.3134, 45, '公車']],
+  TSA: [['松山', 25.0492, 121.5781, 15, '計程車']],
+  RMQ: [['沙鹿', 24.2338, 120.5660, 15, '計程車'], ['台中', 24.1372, 120.6869, 35, '計程車']],
+  KHH: [['高雄', 22.6394, 120.3025, 30, '高雄捷運紅線']],
+};
+const km = (a, b) => distM(a, b) / 1000;
+const accessMin = (d) => Math.max(8, Math.round(d * 1.4 / 30 * 60) + 5); // 到車站：約時速 30 公里＋5 分
 let trip = store.get('trip', { flight: '', takeoff: '', airport: 'TPE1', other: '', origin: '', oLat: null, oLon: null, mode: 'car', travel: 60, early: 180, peak: false });
+trip.dir = trip.dir || 'go';
+trip.airportBack = trip.airportBack || 'NRT';
 // 「記住航班和起飛時間」：預設打勾；沒勾的話下次打開會清空這兩格
 let tripRemember = store.get('tripRemember', true);
-if (!tripRemember) { trip.flight = ''; trip.takeoff = ''; }
-const saveTripStore = () => store.set('trip', tripRemember ? trip : { ...trip, flight: '', takeoff: '' });
+if (!tripRemember) { trip.flight = ''; trip.takeoff = ''; trip.f_go = trip.f_back = null; }
+const saveTripStore = () => store.set('trip', tripRemember ? trip : { ...trip, flight: '', takeoff: '', f_go: null, f_back: null });
 let tripWx = null; // { rain, gust, at }
 
 const hhmm = (d) => d.toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit', hour12: false });
@@ -198,8 +249,10 @@ function durText(ms) {
   return h ? `${h} 小時 ${m % 60} 分` : `${m} 分`;
 }
 
+const curAirport = () => (trip.dir === 'back' ? trip.airportBack : trip.airport);
 function airportOf() {
-  if (trip.airport !== 'OTHER') return AIRPORTS[trip.airport];
+  const code = curAirport();
+  if (code !== 'OTHER') return AIRPORTS[code] || foreignAp(code) || AIRPORTS.TPE1;
   return { name: trip.other || '機場', lat: trip.aLat, lon: trip.aLon };
 }
 
@@ -225,26 +278,39 @@ function saveTrip() {
   trip.flight = $('tpFlight').value.trim().toUpperCase().replace(/\s+/g, '');
   $('tpFlight').value = trip.flight;
   trip.takeoff = $('tpTime').value;
-  trip.airport = $('tpAirport').value;
-  trip.other = $('tpOther').value.trim();
+  if (trip.dir === 'back') trip.airportBack = $('tpAirport').value; else trip.airport = $('tpAirport').value;
+  if (trip.other !== $('tpOther').value.trim()) { trip.other = $('tpOther').value.trim(); trip.aLat = trip.aLon = null; }
   trip.mode = $('tpMode').value;
   trip.travel = Math.round((+$('tpTravelH').value || 0) * 60 + (+$('tpTravelM').value || 0));
   trip.early = +$('tpEarly').value;
   trip.peak = $('tpPeak').checked;
   if (trip.origin !== $('tpOrigin').value.trim()) { trip.origin = $('tpOrigin').value.trim(); if (trip.origin !== '目前位置') { trip.oLat = trip.oLon = null; } }
   saveTripStore();
-  $('tpOther').hidden = trip.airport !== 'OTHER';
+  $('tpOther').hidden = curAirport() !== 'OTHER';
   renderTrip();
   renderBanner();
 }
 
 function loadTripForm() {
-  $('tpAirport').innerHTML = Object.entries(AIRPORTS).map(([k, v]) => `<option value="${k}">${v.name}</option>`).join('');
+  const back = trip.dir === 'back';
+  document.querySelectorAll('#tpDir button').forEach((x) => x.classList.toggle('on', x.dataset.dir === trip.dir));
+  $('tpAirportLbl').textContent = back ? '回程起飛機場' : '出發機場';
+  if (back) {
+    // 目前國家的機場排前面
+    const cid = state.country.sch ? 'EU' : state.country.id;
+    const groups = [cid, ...Object.keys(FOREIGN_AIRPORTS).filter((g) => g !== cid)].filter((g) => FOREIGN_AIRPORTS[g]);
+    $('tpAirport').innerHTML = groups.map((g) => Object.entries(FOREIGN_AIRPORTS[g]).map(([k, v]) => `<option value="${k}">${v[0]}</option>`).join('')).join('<option disabled>──────</option>') +
+      `<option disabled>──────</option><option value="OTHER">${AIRPORTS.OTHER.name}</option>`;
+  } else {
+    $('tpAirport').innerHTML = Object.entries(AIRPORTS).map(([k, v]) => `<option value="${k}">${v.name}</option>`).join('');
+  }
+  $('tpMode').innerHTML = MODES[trip.dir].map(([k, n]) => `<option value="${k}">${n}</option>`).join('');
+  if (!MODES[trip.dir].some(([k]) => k === trip.mode)) trip.mode = back ? 'transit' : 'car';
   $('tpFlight').value = trip.flight;
   $('tpTime').value = trip.takeoff;
-  $('tpAirport').value = trip.airport;
+  $('tpAirport').value = curAirport();
   $('tpOther').value = trip.other;
-  $('tpOther').hidden = trip.airport !== 'OTHER';
+  $('tpOther').hidden = curAirport() !== 'OTHER';
   $('tpOrigin').value = trip.origin;
   $('tpMode').value = trip.mode;
   setTravelInputs(trip.travel);
@@ -267,45 +333,89 @@ async function geocode(q, cc = '') {
 async function estimateTravel() {
   saveTrip();
   const msg = $('tpEstMsg');
-  if (trip.mode !== 'car') {
-    msg.innerHTML = '大眾運輸的時間請按「🚦 看路況／路線」用 Google 地圖查，再填進車程。';
-    return;
-  }
+  $('tpOpts').innerHTML = '';
   try {
     msg.textContent = '估算中…';
     const ap = airportOf();
+    const back = trip.dir === 'back';
     let from = trip.origin === '目前位置' ? '目前位置' : '';
     // 除了 📍 目前位置，每次都重新查地址（避免沿用之前查錯的座標）
     if (trip.origin !== '目前位置' || trip.oLat == null) {
-      if (!trip.origin) throw new Error('請先填出發地點或按 📍');
+      if (!trip.origin) throw new Error(back ? '請按 📍 用目前位置，或輸入飯店地址' : '請先填出發地點或按 📍');
       const g = await geocode(trip.origin, ap.tw ? 'tw' : '');
       trip.oLat = g.lat; trip.oLon = g.lon;
       from = g.name.split(',').slice(0, 3).join(',');
-      if (g.approx) msg.textContent = '門牌找不到，改用路名位置估算…';
     }
     if (ap.lat == null) {
+      if (!trip.other) throw new Error('請輸入機場名稱');
       const g = await geocode(trip.other);
       trip.aLat = ap.lat = g.lat; trip.aLon = ap.lon = g.lon;
     }
-    // 台灣機場：出發地直線超過 450 公里，八成是地點找錯
-    const straight = distM({ lat: trip.oLat, lon: trip.oLon }, ap) / 1000;
-    if (ap.tw && straight > 450) {
-      trip.oLat = trip.oLon = null; saveTripStore();
-      throw new Error(`出發地點好像找錯位置了${from ? `（找到：${from}）` : ''}，請寫完整一點，例如「台中市 台中車站」`);
+    const o = { lat: trip.oLat, lon: trip.oLon };
+    const straight = km(o, ap);
+    if (straight > (ap.tw ? 450 : 300)) {
+      if (trip.origin !== '目前位置') { trip.oLat = trip.oLon = null; }
+      saveTripStore();
+      throw new Error(`出發地點離機場 ${straight.toFixed(0)} 公里，好像找錯位置了${from ? `（找到：${from}）` : ''}，請寫完整一點或按 📍`);
     }
-    const r = await getJSON(`https://router.project-osrm.org/route/v1/driving/${trip.oLon},${trip.oLat};${ap.lon},${ap.lat}?overview=false`)
-      .catch((e) => { throw e.status === 400 ? new Error(`找不到開車到機場的路線${from ? `（出發地找到：${from}）` : ''}，請把地點寫完整一點，例如「台中市 台中車站」`) : e; });
-    if (r.code !== 'Ok') throw new Error('路線規劃失敗，請直接填路程時間');
-    const km = r.routes[0].distance / 1000;
-    // 路線繞太遠（例如走渡輪到對岸）就不採用
-    if (km > straight * 3 + 30) throw new Error(`規劃出的路線繞太遠（${km.toFixed(0)} 公里），可能地點不準，請直接填路程時間`);
-    const base = r.routes[0].duration / 60;
-    trip.travel = Math.round(base * 1.15 + 5); // 估算不含即時路況，加 15%＋5 分緩衝
-    setTravelInputs(trip.travel);
-    saveTripStore();
-    msg.textContent = `${from ? `從「${from}」出發，` : ''}距離 ${km.toFixed(0)} 公里，順暢約 ${hm(base)}；已加緩衝填入 ${hm(trip.travel)}。出門前再用 Google 地圖看即時路況。`;
-    renderTrip(); renderBanner();
-    checkTripWeather();
+    const opts = [];
+    // 開車／計程車（OSRM）
+    try {
+      const r = await getJSON(`https://router.project-osrm.org/route/v1/driving/${o.lon},${o.lat};${ap.lon},${ap.lat}?overview=false`);
+      const d = r.routes[0].distance / 1000;
+      if (r.code === 'Ok' && d <= straight * 3 + 30) {
+        const t = Math.round(r.routes[0].duration / 60 * 1.15 + 5);
+        opts.push({ mode: 'car', name: back ? '🚕 計程車／開車' : '🚗 開車／計程車', min: t, note: `約 ${d.toFixed(0)} 公里，已加塞車緩衝` });
+      }
+    } catch (e) { /* 開車路線查不到就略過 */ }
+    const code = curAirport();
+    if (!back && ap.tw) {
+      // 高鐵：最近的高鐵站 → 機場附近的高鐵站 → 機場
+      const ex = HSR_EXIT[code];
+      if (ex) {
+        const near = HSR.map((s) => ({ s, d: km(o, { lat: s[1], lon: s[2] }) })).sort((a, b) => a.d - b.d)[0];
+        const out = HSR.find((s) => s[0] === ex[0]);
+        const ride = Math.abs(near.s[3] - out[3]);
+        if (near.d < 40 && ride >= 15) {
+          const t = accessMin(near.d) + 12 + ride + ex[1];
+          opts.push({ mode: 'hsr', name: '🚄 台灣高鐵', min: t, note: `${near.s[0]}站上車→${ex[0]}站下車，轉${ex[2]}（含到車站、等車）` });
+        }
+      }
+      // 台鐵：選總時間最短的下車站
+      const best = (TRA_EXIT[code] || []).map(([n, lat, lon, eg, how]) => {
+        const d = km(o, { lat, lon });
+        const ride = d < 3 ? 0 : Math.round(d * 1.15 / 65 * 60) + 15; // 自強號約時速 65 公里＋等車
+        return { n, how, t: (d < 3 ? accessMin(d) : 15) + ride + eg };
+      }).sort((a, b) => a.t - b.t)[0];
+      if (best && straight > 15) opts.push({ mode: 'tra', name: '🚆 台鐵火車', min: best.t, note: `坐到${best.n}站，轉${best.how}（含到車站、等車，班次少的地方會更久）` });
+      // 捷運／客運
+      if (straight <= 80) {
+        const t = Math.round(15 + straight * 1.35 / (straight > 30 ? 45 : 25) * 60);
+        opts.push({ mode: 'transit', name: '🚇 捷運／客運', min: t, note: '粗估，實際看轉乘次數' });
+      }
+    } else {
+      // 國外：電車／機場巴士（粗估）
+      // 有機場快線的用較快的速度估
+      const v = ap.rail ? (straight > 25 ? 70 : 40) : (straight > 25 ? 50 : 30);
+      const t = Math.round(15 + straight * 1.2 / v * 60 + 10);
+      opts.push({ mode: 'transit', name: '🚆 電車／機場巴士', min: t, note: (ap.rail ? ap.rail + '。' : '') + '粗估，含走路和等車' });
+    }
+    if (!opts.length) throw new Error('估算不到路線，請直接填路程時間');
+    // 推薦：比最快的多不到 20 分鐘的大眾運輸優先（比較省錢），否則選最快
+    const fastest = Math.min(...opts.map((x) => x.min));
+    const rec = opts.filter((x) => x.mode !== 'car' && x.min <= fastest + 20).sort((a, b) => a.min - b.min)[0] || opts.find((x) => x.min === fastest);
+    const pick = (x) => {
+      trip.mode = x.mode; trip.travel = x.min;
+      $('tpMode').value = x.mode; setTravelInputs(x.min);
+      saveTripStore(); renderTrip(); renderBanner(); checkTripWeather();
+      $('tpOpts').querySelectorAll('.opt').forEach((b) => b.classList.toggle('on', b.dataset.m === x.mode));
+    };
+    $('tpOpts').innerHTML = `<div class="small muted">${from ? `從「${esc(from)}」出發，` : ''}點一個選項就會用它算出門時間：</div>` +
+      opts.sort((a, b) => a.min - b.min).map((x) => `<button class="opt" data-m="${x.mode}"><span class="opt-head"><b>${x.name}</b><b>${hm(x.min)}</b></span>` +
+        `<span class="small muted">${esc(x.note)}</span>${x === rec ? '<span class="tag good">👍 建議</span>' : ''}${x.min === fastest && x !== rec ? '<span class="tag">⚡ 最快</span>' : ''}</button>`).join('');
+    $('tpOpts').querySelectorAll('.opt').forEach((b) => (b.onclick = () => pick(opts.find((x) => x.mode === b.dataset.m))));
+    pick(rec);
+    msg.textContent = '時間是估算，出門前請按「🚦 看路況／路線」用 Google 地圖確認班次和路況。';
   } catch (e) {
     msg.innerHTML = `<span class="error">${esc(e.message)}</span>`;
   }
@@ -360,7 +470,7 @@ function renderTrip() {
     '<table class="breakdown">' +
     `<tr><td>✈️ 起飛</td><td>${mdhm(c.takeoff)}${trip.flight ? `（${esc(trip.flight)}）` : ''}</td></tr>` +
     `<tr><td>🛄 抵達機場</td><td>${hhmm(c.arrive)}（提早 ${trip.early / 60} 小時）</td></tr>` +
-    `<tr><td>${trip.mode === 'car' ? '🚗' : '🚇'} 路程</td><td>${hm(c.travel)}</td></tr>` +
+    `<tr><td>${MODE_ICON[trip.mode] || '🚇'} 路程</td><td>${hm(c.travel)}</td></tr>` +
     (c.parts.length ? `<tr><td>➕ 緩衝</td><td>${c.parts.map(esc).join('<br>')}</td></tr>` : '') +
     '</table>' +
     (warns.length ? `<div class="tip">${warns.map(esc).join('<br>')}</div>` : '') +
@@ -416,6 +526,16 @@ function initTrip() {
   $('tpRemember').onchange = () => { tripRemember = $('tpRemember').checked; store.set('tripRemember', tripRemember); saveTripStore(); };
   $('tpClearFlight').onclick = () => { $('tpFlight').value = ''; $('tpTime').value = ''; saveTrip(); };
   $('tpEst').onclick = estimateTravel;
+  document.querySelectorAll('#tpDir button').forEach((x) => (x.onclick = () => {
+    if (trip.dir === x.dataset.dir) return;
+    // 去程、回程的航班和起飛時間分開記
+    trip['f_' + trip.dir] = { flight: trip.flight, takeoff: trip.takeoff };
+    trip.dir = x.dataset.dir;
+    ({ flight: trip.flight = '', takeoff: trip.takeoff = '' } = trip['f_' + trip.dir] || {});
+    trip.aLat = trip.aLon = null;
+    $('tpOpts').innerHTML = ''; $('tpEstMsg').textContent = '';
+    loadTripForm(); saveTrip();
+  }));
   $('tpGps').onclick = () => {
     $('tpEstMsg').textContent = '定位中…';
     navigator.geolocation.getCurrentPosition((p) => {

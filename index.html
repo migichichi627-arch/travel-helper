@@ -6,11 +6,11 @@
   <title>旅遊小幫手</title>
   <meta name="theme-color" content="#ecdac5">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="icon" href="icon-192.png?v=33" type="image/png">
-  <link rel="apple-touch-icon" href="icon-192.png?v=33">
+  <link rel="icon" href="icon-192.png?v=34" type="image/png">
+  <link rel="apple-touch-icon" href="icon-192.png?v=34">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="旅遊小幫手">
-  <link rel="stylesheet" href="style.css?v=33">
+  <link rel="stylesheet" href="style.css?v=34">
 </head>
 <body>
   <!-- 主選單：一打開 App 先看到這頁 -->
@@ -146,6 +146,10 @@
     <section id="tab-trip" class="tab" hidden>
       <div class="card">
         <b>✈️ 建議出發時間</b>
+        <div class="seg" id="tpDir">
+          <button data-dir="go" class="on">🛫 去程（台灣出發）</button>
+          <button data-dir="back">🛬 回程（國外回台）</button>
+        </div>
         <div class="row">
           <label class="grow">航班號碼
             <input id="tpFlight" type="text" placeholder="例：BR198" autocapitalize="characters">
@@ -158,22 +162,19 @@
           <label class="inline small"><input id="tpRemember" type="checkbox"> 記住航班和起飛時間</label>
           <button id="tpClearFlight" class="btn sm">🗑️ 一鍵清除</button>
         </div>
-        <label>出發機場
+        <label><span id="tpAirportLbl">出發機場</span>
           <select id="tpAirport"></select>
         </label>
         <input id="tpOther" type="text" placeholder="機場名稱，例：成田機場 第二航廈" hidden>
         <label>從哪裡出發
           <div class="row">
-            <input id="tpOrigin" type="text" placeholder="地址或地標，例：板橋車站">
+            <input id="tpOrigin" type="text" placeholder="地址或地標，例：板橋車站（回程建議按 📍）">
             <button id="tpGps" class="btn" title="用目前位置">📍</button>
           </div>
         </label>
         <div class="row">
           <label class="grow">交通方式
-            <select id="tpMode">
-              <option value="car">開車／計程車</option>
-              <option value="transit">捷運／客運／火車</option>
-            </select>
+            <select id="tpMode"></select>
           </label>
           <div class="grow">
             <div class="lbl">路程</div>
@@ -183,7 +184,8 @@
             </div>
           </div>
         </div>
-        <button id="tpEst" class="btn block">🚗 自動估算車程</button>
+        <button id="tpEst" class="btn block">🧭 自動建議交通方式和時間</button>
+        <div id="tpOpts"></div>
         <div id="tpEstMsg" class="muted small"></div>
         <div class="row">
           <label class="grow">提早到機場
@@ -265,9 +267,9 @@
     <button data-tab="guide"><i class="tic"></i><span>導覽</span></button>
   </nav>
 
-  <script src="data.js?v=33"></script>
-  <script src="rules.js?v=33"></script>
-  <script src="app.js?v=33"></script>
-  <script src="more.js?v=33"></script>
+  <script src="data.js?v=34"></script>
+  <script src="rules.js?v=34"></script>
+  <script src="app.js?v=34"></script>
+  <script src="more.js?v=34"></script>
 </body>
 </html>
