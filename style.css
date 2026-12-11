@@ -48,6 +48,9 @@ textarea { resize: vertical; }
 .btn:disabled { opacity: .5; }
 .icon-btn { min-width: 44px; min-height: 44px; border: 0; border-radius: 10px; background: rgba(255,255,255,.2); font-size: 20px; }
 
+.seg { display: flex; background: var(--bg); border-radius: 12px; padding: 4px; gap: 4px; }
+.seg button { flex: 1; min-height: 40px; border: 0; border-radius: 9px; background: none; font: inherit; font-weight: 600; color: var(--muted); }
+.seg button.on { background: #fff; color: var(--main); box-shadow: 0 1px 3px rgba(0,0,0,.1); }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .chip { min-height: 36px; padding: 4px 12px; border-radius: 999px; border: 1px solid var(--line); background: #fff; font: inherit; font-size: 14px; }
 .chip.on { background: var(--main-soft); border-color: var(--main); color: var(--main); font-weight: 600; }
@@ -59,6 +62,8 @@ textarea { resize: vertical; }
 }
 .tabbar button { flex: 1; min-width: 0; border: 0; background: none; font-size: 20px; padding: 6px 0; min-height: 60px; color: var(--muted); }
 .tabbar button span { display: block; font-size: 11px; }
+.tabbar button img { display: block; width: 36px; height: 36px; margin: 0 auto 2px; border-radius: 10px; object-fit: cover; filter: grayscale(.55) opacity(.85); transition: transform .15s, filter .15s; }
+.tabbar button.on img { filter: none; transform: scale(1.12); box-shadow: 0 0 0 2px var(--main); }
 .tabbar button.on { color: var(--main); font-weight: 700; }
 
 /* 頂端天氣條 */
