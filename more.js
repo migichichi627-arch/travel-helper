@@ -257,10 +257,10 @@ async function estimateTravel() {
       trip.oLat = trip.oLon = null; store.set('trip', trip);
       throw new Error(`出發地點好像找錯位置了${from ? `（找到：${from}）` : ''}，請寫完整一點，例如「台中市 台中車站」`);
     }
-    // exclude=ferry：不走渡輪，避免繞到離島或對岸
-    const r = await getJSON(`https://router.project-osrm.org/route/v1/driving/${trip.oLon},${trip.oLat};${ap.lon},${ap.lat}?overview=false&exclude=ferry`);
+    const r = await getJSON(`https://router.project-osrm.org/route/v1/driving/${trip.oLon},${trip.oLat};${ap.lon},${ap.lat}?overview=false`);
     if (r.code !== 'Ok') throw new Error('路線規劃失敗，請直接填路程時間');
     const km = r.routes[0].distance / 1000;
+    // 路線繞太遠（例如走渡輪到對岸）就不採用
     if (km > straight * 3 + 30) throw new Error(`規劃出的路線繞太遠（${km.toFixed(0)} 公里），可能地點不準，請直接填路程時間`);
     const base = r.routes[0].duration / 60;
     trip.travel = Math.round(base * 1.15 + 5); // 估算不含即時路況，加 15%＋5 分緩衝
