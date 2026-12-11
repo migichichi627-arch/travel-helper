@@ -186,3 +186,9 @@ label.inline input { width: auto; min-height: 0; }
 .pr-more { margin: 10px 0; }
 .pr-more summary { font-weight: 600; color: var(--main); padding: 6px 0; cursor: pointer; }
 .img-search a { color: var(--main); font-weight: 600; }
+.lbl { font-size: 14px; color: var(--muted); margin-bottom: 4px; }
+.hm { display: flex; align-items: center; gap: 4px; }
+.hm input { flex: 1; min-width: 0; }
+.hm span { font-size: 14px; color: var(--muted); }
+.flight-mem { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 6px 0 2px; }
+input[type=checkbox] { accent-color: var(--main); }

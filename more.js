@@ -174,12 +174,24 @@ const AIRPORTS = {
   OTHER: { name: '其他機場（回程等）' },
 };
 let trip = store.get('trip', { flight: '', takeoff: '', airport: 'TPE1', other: '', origin: '', oLat: null, oLon: null, mode: 'car', travel: 60, early: 180, peak: false });
+// 「記住航班和起飛時間」：預設打勾；沒勾的話下次打開會清空這兩格
+let tripRemember = store.get('tripRemember', true);
+if (!tripRemember) { trip.flight = ''; trip.takeoff = ''; }
+const saveTripStore = () => store.set('trip', tripRemember ? trip : { ...trip, flight: '', takeoff: '' });
 let tripWx = null; // { rain, gust, at }
 
 const hhmm = (d) => d.toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit', hour12: false });
 const mdhm = (d) => `${d.getMonth() + 1}/${d.getDate()}（${'日一二三四五六'[d.getDay()]}）${hhmm(d)}`;
-// 路程內部用分鐘存，畫面一律顯示小時（最多兩位小數）
-const hrs = (min) => +(min / 60).toFixed(2);
+// 路程內部用分鐘存；顯示成「幾小時幾分」，不到一小時只顯示「幾分鐘」
+function hm(min) {
+  min = Math.round(min);
+  const h = Math.floor(min / 60), mm = min % 60;
+  return h ? (mm ? `${h} 小時 ${mm} 分` : `${h} 小時`) : `${mm} 分鐘`;
+}
+function setTravelInputs(min) {
+  $('tpTravelH').value = Math.floor(min / 60) || '';
+  $('tpTravelM').value = min % 60 || (min ? 0 : '');
+}
 function durText(ms) {
   const m = Math.round(Math.abs(ms) / 60000);
   const h = Math.floor(m / 60);
@@ -216,11 +228,11 @@ function saveTrip() {
   trip.airport = $('tpAirport').value;
   trip.other = $('tpOther').value.trim();
   trip.mode = $('tpMode').value;
-  trip.travel = Math.round((+$('tpTravel').value || 0) * 60);
+  trip.travel = Math.round((+$('tpTravelH').value || 0) * 60 + (+$('tpTravelM').value || 0));
   trip.early = +$('tpEarly').value;
   trip.peak = $('tpPeak').checked;
   if (trip.origin !== $('tpOrigin').value.trim()) { trip.origin = $('tpOrigin').value.trim(); if (trip.origin !== '目前位置') { trip.oLat = trip.oLon = null; } }
-  store.set('trip', trip);
+  saveTripStore();
   $('tpOther').hidden = trip.airport !== 'OTHER';
   renderTrip();
   renderBanner();
@@ -235,9 +247,10 @@ function loadTripForm() {
   $('tpOther').hidden = trip.airport !== 'OTHER';
   $('tpOrigin').value = trip.origin;
   $('tpMode').value = trip.mode;
-  $('tpTravel').value = hrs(trip.travel);
+  setTravelInputs(trip.travel);
   $('tpEarly').value = trip.early;
   $('tpPeak').checked = trip.peak;
+  $('tpRemember').checked = tripRemember;
 }
 
 // 地址轉座標（OpenStreetMap Nominatim）；完整門牌查不到就退回查路名
@@ -277,7 +290,7 @@ async function estimateTravel() {
     // 台灣機場：出發地直線超過 450 公里，八成是地點找錯
     const straight = distM({ lat: trip.oLat, lon: trip.oLon }, ap) / 1000;
     if (ap.tw && straight > 450) {
-      trip.oLat = trip.oLon = null; store.set('trip', trip);
+      trip.oLat = trip.oLon = null; saveTripStore();
       throw new Error(`出發地點好像找錯位置了${from ? `（找到：${from}）` : ''}，請寫完整一點，例如「台中市 台中車站」`);
     }
     const r = await getJSON(`https://router.project-osrm.org/route/v1/driving/${trip.oLon},${trip.oLat};${ap.lon},${ap.lat}?overview=false`)
@@ -288,9 +301,9 @@ async function estimateTravel() {
     if (km > straight * 3 + 30) throw new Error(`規劃出的路線繞太遠（${km.toFixed(0)} 公里），可能地點不準，請直接填路程時間`);
     const base = r.routes[0].duration / 60;
     trip.travel = Math.round(base * 1.15 + 5); // 估算不含即時路況，加 15%＋5 分緩衝
-    $('tpTravel').value = hrs(trip.travel);
-    store.set('trip', trip);
-    msg.textContent = `${from ? `從「${from}」出發，` : ''}距離 ${km.toFixed(0)} 公里，順暢約 ${hrs(base)} 小時；已加緩衝填入 ${hrs(trip.travel)} 小時。出門前再用 Google 地圖看即時路況。`;
+    setTravelInputs(trip.travel);
+    saveTripStore();
+    msg.textContent = `${from ? `從「${from}」出發，` : ''}距離 ${km.toFixed(0)} 公里，順暢約 ${hm(base)}；已加緩衝填入 ${hm(trip.travel)}。出門前再用 Google 地圖看即時路況。`;
     renderTrip(); renderBanner();
     checkTripWeather();
   } catch (e) {
@@ -347,7 +360,7 @@ function renderTrip() {
     '<table class="breakdown">' +
     `<tr><td>✈️ 起飛</td><td>${mdhm(c.takeoff)}${trip.flight ? `（${esc(trip.flight)}）` : ''}</td></tr>` +
     `<tr><td>🛄 抵達機場</td><td>${hhmm(c.arrive)}（提早 ${trip.early / 60} 小時）</td></tr>` +
-    `<tr><td>${trip.mode === 'car' ? '🚗' : '🚇'} 路程</td><td>${hrs(c.travel)} 小時</td></tr>` +
+    `<tr><td>${trip.mode === 'car' ? '🚗' : '🚇'} 路程</td><td>${hm(c.travel)}</td></tr>` +
     (c.parts.length ? `<tr><td>➕ 緩衝</td><td>${c.parts.map(esc).join('<br>')}</td></tr>` : '') +
     '</table>' +
     (warns.length ? `<div class="tip">${warns.map(esc).join('<br>')}</div>` : '') +
@@ -396,14 +409,19 @@ function renderBanner() {
 
 function initTrip() {
   loadTripForm();
-  ['tpFlight', 'tpTime', 'tpAirport', 'tpOther', 'tpOrigin', 'tpMode', 'tpTravel', 'tpEarly', 'tpPeak'].forEach((id) => ($(id).onchange = saveTrip));
+  ['tpFlight', 'tpTime', 'tpAirport', 'tpOther', 'tpOrigin', 'tpMode', 'tpTravelH', 'tpTravelM', 'tpEarly', 'tpPeak'].forEach((id) => ($(id).onchange = saveTrip));
+  // 邊打邊存，不用等離開欄位（iPhone 直接關 App 也不會遺失）
+  $('tpFlight').oninput = saveTrip;
+  $('tpTime').oninput = saveTrip;
+  $('tpRemember').onchange = () => { tripRemember = $('tpRemember').checked; store.set('tripRemember', tripRemember); saveTripStore(); };
+  $('tpClearFlight').onclick = () => { $('tpFlight').value = ''; $('tpTime').value = ''; saveTrip(); };
   $('tpEst').onclick = estimateTravel;
   $('tpGps').onclick = () => {
     $('tpEstMsg').textContent = '定位中…';
     navigator.geolocation.getCurrentPosition((p) => {
       trip.oLat = p.coords.latitude; trip.oLon = p.coords.longitude; trip.origin = '目前位置';
       $('tpOrigin').value = '目前位置';
-      store.set('trip', trip);
+      saveTripStore();
       estimateTravel();
     }, (e) => ($('tpEstMsg').textContent = '定位失敗：' + (e.code === 1 ? '沒有開定位權限' : e.message)), { enableHighAccuracy: true, timeout: 15000 });
   };
