@@ -106,7 +106,24 @@ function useGps() {
   if (!navigator.geolocation) return alert('這台裝置不支援定位');
   $('locLabel').textContent = '📍 定位中…';
   navigator.geolocation.getCurrentPosition(
-    (p) => setLoc({ lat: p.coords.latitude, lon: p.coords.longitude, label: '目前位置', gps: true }),
+    (p) => {
+      const loc = { lat: p.coords.latitude, lon: p.coords.longitude, label: '目前位置', gps: true };
+      // 找最近的城市，國家、城市選單跟著換（離所有城市都超過 500 公里就不動）
+      let best = null;
+      for (const c of COUNTRIES) c.cities.forEach(([, lat, lon], i) => {
+        const d = distM(loc, { lat, lon });
+        if (!best || d < best.d) best = { c, i, d };
+      });
+      if (best && best.d < 500000) {
+        if (best.c.id !== state.country.id) {
+          $('country').value = best.c.id;
+          store.set('country', best.c.id);
+          store.set('loc', { ...loc, country: best.c.id });
+          applyCountry(false); // 會讀到剛存的位置，直接用 GPS 座標
+        } else setLoc(loc);
+        $('city').value = best.i;
+      } else setLoc(loc);
+    },
     (e) => {
       $('locLabel').textContent = '定位失敗：' + (e.code === 1 ? '沒有開定位權限（請到手機設定允許）' : e.message);
     },
@@ -418,16 +435,21 @@ const CUISINE = {
   chicken: '雞肉', curry: '咖哩', vegetarian: '素食', vegan: '純素', regional: '在地料理', asian: '亞洲', breakfast: '早餐',
   coffee_shop: '咖啡', tea: '茶飲', bubble_tea: '手搖飲', dessert: '甜點', ice_cream: '冰品', sandwich: '三明治', kebab: '沙威瑪',
 };
-// 地圖保底要搜什麼：只勾藥局搜藥局、只勾餐廳搜餐廳，其他情況搜廁所
+// 「急！直接用地圖 App 搜」跟著選項走：搜最後點選的類別；都沒選就搜廁所
 const MAP_KW = {
-  wc: { label: '廁所', kakao: '화장실', amap: '厕所', JP: 'トイレ', TW: '廁所', def: 'public toilet' },
+  toilets: { label: '廁所', kakao: '화장실', amap: '厕所', JP: 'トイレ', TW: '廁所', def: 'public toilet' },
+  konbini: { label: '便利商店', kakao: '편의점', amap: '便利店', JP: 'コンビニ', TW: '便利商店', def: 'convenience store' },
   rx: { label: '藥局', kakao: '약국', amap: '药店', JP: 'ドラッグストア', TW: '藥局', def: 'pharmacy' },
   eat: { label: '餐廳', kakao: '음식점', amap: '餐厅', JP: 'レストラン', TW: '餐廳', def: 'restaurant' },
+  station: { label: '車站', kakao: '지하철역', amap: '地铁站', JP: '駅', TW: '車站', def: 'train station' },
+  food: { label: '速食／咖啡', kakao: '패스트푸드', amap: '快餐', JP: 'ファストフード', TW: '速食店', def: 'fast food' },
+  mall: { label: '百貨商場', kakao: '백화점', amap: '商场', JP: 'デパート', TW: '百貨公司', def: 'shopping mall' },
 };
-const mapKind = () => (wcOn.size === 1 && MAP_KW[[...wcOn][0]] ? [...wcOn][0] : 'wc');
+// Set 會記住加入順序，最後一個就是最後點選的
+const mapKind = () => [...wcOn].pop() || 'toilets';
 
 function renderWcCats() {
-  wcOn = new Set(state.country.cats);
+  // 不預先勾選，讓使用者自己選（換國家時保留已選的）
   $('wcCats').innerHTML = Object.entries(WC_CATS).map(([k, v]) => `<button class="chip ${wcOn.has(k) ? 'on' : ''}" data-k="${k}">${v.name}</button>`).join('');
   $('wcCats').querySelectorAll('button').forEach((b) => (b.onclick = () => {
     const k = b.dataset.k;
@@ -454,7 +476,7 @@ function updateWcNote() {
     TW: '社區藥局可買成藥；藥妝店（屈臣氏、康是美）有常備藥，處方藥要到健保特約藥局。',
   };
   const parts = [];
-  if (mapKind() === 'wc') parts.push(notes[state.country.id] || '歐洲公廁常要收費（約 0.5–1 歐元），備零錢；車站、百貨、速食店是常見選擇。');
+  if (!wcOn.size || [...wcOn].some((k) => k !== 'rx' && k !== 'eat')) parts.push(notes[state.country.id] || '歐洲公廁常要收費（約 0.5–1 歐元），備零錢；車站、百貨、速食店是常見選擇。');
   if (wcOn.has('rx')) parts.push(rxNotes[state.country.id] || '歐洲藥局認綠色十字招牌，成藥多半也要跟藥師買；週日常只剩值班藥局營業。');
   if (state.country.note) parts.push(state.country.note);
   $('wcNote').textContent = parts.join(' ');
