@@ -366,16 +366,16 @@ function initOcr() {
 }
 
 // ───────────── 附近：廁所／藥局（OpenStreetMap Overpass）─────────────
-let nearMode = 'wc'; // wc 廁所｜rx 藥局
-const RX = { name: '💊 藥局', q: ['nwr["amenity"="pharmacy"]', 'nwr["shop"="chemist"]'] };
 const WC_CATS = {
   toilets: { name: '🚻 公廁', q: 'nwr["amenity"="toilets"]' },
   konbini: { name: '🏪 便利商店', q: 'nwr["shop"="convenience"]' },
   station: { name: '🚉 車站', q: 'nwr["railway"="station"]' },
   food: { name: '🍔 連鎖速食/咖啡', q: 'nwr["amenity"~"^(fast_food|cafe)$"]["brand"]' },
   mall: { name: '🛍️ 百貨商場', q: 'nwr["shop"~"^(mall|department_store)$"]' },
+  rx: { name: '💊 藥局', q: ['nwr["amenity"="pharmacy"]', 'nwr["shop"="chemist"]'] },
 };
 let wcOn = new Set();
+const rxOnly = () => wcOn.size === 1 && wcOn.has('rx'); // 只勾藥局時，說明與地圖保底改成找藥局
 
 function renderWcCats() {
   wcOn = new Set(state.country.cats);
@@ -384,7 +384,12 @@ function renderWcCats() {
     const k = b.dataset.k;
     wcOn.has(k) ? wcOn.delete(k) : wcOn.add(k);
     b.classList.toggle('on', wcOn.has(k));
+    updateNearHints();
   }));
+  updateNearHints();
+}
+
+function updateNearHints() {
   const notes = {
     JP: '日本便利商店多數可借廁所（先打聲招呼），車站廁所免費。',
     KR: '韓國地鐵站幾乎都有免費廁所，是最穩的選擇。',
@@ -397,25 +402,13 @@ function renderWcCats() {
     US: 'CVS、Walgreens 等可買成藥；處方藥需要美國醫師處方。',
     CN: '藥店（药店／药房）很多，招牌常見綠色十字。',
   };
-  const note = nearMode === 'rx'
-    ? (rxNotes[state.country.id] || '歐洲藥局認綠色十字招牌，成藥多半也要跟藥師買；週日常只剩值班藥局營業。')
-    : (notes[state.country.id] || '歐洲公廁常要收費（約 0.5–1 歐元），備零錢；車站、百貨、速食店是常見選擇。');
+  const id = state.country.id;
+  const wcNote = notes[id] || '歐洲公廁常要收費（約 0.5–1 歐元），備零錢；車站、百貨、速食店是常見選擇。';
+  const rxNote = rxNotes[id] || '歐洲藥局認綠色十字招牌，成藥多半也要跟藥師買；週日常只剩值班藥局營業。';
+  const note = rxOnly() ? rxNote : wcOn.has('rx') ? `${wcNote} ${rxNote}` : wcNote;
   $('wcNote').textContent = note + (state.country.note ? ' ' + state.country.note : '');
-  $('wcCats').hidden = nearMode === 'rx';
-  $('wcMap').textContent = `🗺️ 急！直接用地圖 App 搜${nearMode === 'rx' ? '藥局' : '廁所'}`;
+  $('wcMap').textContent = `🗺️ 急！直接用地圖 App 搜${rxOnly() ? '藥局' : '廁所'}`;
   if (state.loc) $('wcMap').href = wcMapSearch();
-}
-
-function initNear() {
-  $('nearMode').querySelectorAll('button').forEach((b) => (b.onclick = () => {
-    nearMode = b.dataset.mode;
-    $('nearMode').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
-    $('wcList').innerHTML = '';
-    const on = [...wcOn];
-    renderWcCats();
-    wcOn = new Set(on); // 切換模式時保留廁所類別的勾選
-    $('wcCats').querySelectorAll('button').forEach((x) => x.classList.toggle('on', wcOn.has(x.dataset.k)));
-  }));
 }
 
 // 免費公益伺服器：主站滿載時等幾秒重試，再不行換鏡像站
@@ -429,7 +422,7 @@ const sleep = (ms) => new Promise((ok) => setTimeout(ok, ms));
 function wcMapSearch() {
   const { lat, lon } = state.loc;
   const p = state.country.maps;
-  const rx = nearMode === 'rx';
+  const rx = rxOnly();
   if (p === 'kakao') return 'https://map.kakao.com/link/search/' + encodeURIComponent(rx ? '약국' : '화장실');
   if (p === 'amap') return `https://uri.amap.com/search?keyword=${encodeURIComponent(rx ? '药店' : '厕所')}&center=${lon},${lat}&coordinate=wgs84&callnative=1`;
   const kw = rx ? ({ JP: 'ドラッグストア' }[state.country.id] || 'pharmacy') : ({ JP: 'トイレ' }[state.country.id] || 'public toilet');
@@ -437,7 +430,7 @@ function wcMapSearch() {
 }
 
 async function searchWc() {
-  const cats = nearMode === 'rx' ? [RX] : [...wcOn].map((k) => WC_CATS[k]);
+  const cats = [...wcOn].map((k) => WC_CATS[k]);
   if (!cats.length) return alert('至少選一個類別');
   const list = $('wcList');
   if (!state.loc.gps) list.innerHTML = '<div class="item muted">提醒：目前是用城市中心找。要找身邊的，請先按上方 📍 用目前位置。</div>';
@@ -461,7 +454,7 @@ async function searchWc() {
   $('wcLoading')?.remove();
   if (!data) {
     list.insertAdjacentHTML('beforeend', `<div class="item"><div class="error">搜尋失敗：${esc(err?.message)}。免費資料伺服器偶爾滿載，可以過一下再按一次。</div>` +
-      `<div class="actions"><a class="btn sm primary" href="${wcMapSearch()}" target="_blank" rel="noopener">🗺️ 改用${mapName()}直接搜${nearMode === 'rx' ? '藥局' : '廁所'}</a></div></div>`);
+      `<div class="actions"><a class="btn sm primary" href="${wcMapSearch()}" target="_blank" rel="noopener">🗺️ 改用${mapName()}直接搜${rxOnly() ? '藥局' : '廁所'}</a></div></div>`);
     return;
   }
 
@@ -478,11 +471,11 @@ async function searchWc() {
     return { ...p, t, kind, d: distM(state.loc, p) };
   }).filter((x) => x.lat != null).sort((a, b) => a.d - b.d).slice(0, 40);
 
-  if (!items.length) { list.insertAdjacentHTML('beforeend', `<div class="item muted">範圍內找不到。試試加大範圍${nearMode === 'rx' ? '' : '或多勾幾個類別'}。</div>`); return; }
+  if (!items.length) { list.insertAdjacentHTML('beforeend', `<div class="item muted">範圍內找不到。試試加大範圍或多勾幾個類別。</div>`); return; }
 
   list.insertAdjacentHTML('beforeend', items.map((x) => {
     const t = x.t;
-    const cat = x.kind === 'rx' ? RX : WC_CATS[x.kind];
+    const cat = WC_CATS[x.kind];
     const name = t['name:zh'] || t.name || t.brand || (x.kind === 'toilets' ? '公共廁所' : cat.name.replace(/^\S+\s/, ''));
     const tags = [];
     tags.push(`<span class="tag">${x.kind === 'rx' && t.shop === 'chemist' ? '🧴 藥妝店' : cat.name}</span>`);
@@ -587,7 +580,6 @@ function init() {
   $('fxForeign').oninput = () => convert('f');
   $('fxTwd').oninput = () => convert('t');
   $('wcSearch').onclick = searchWc;
-  initNear();
   $('gdSearch').onclick = searchGuide;
   initCountry();
   if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
