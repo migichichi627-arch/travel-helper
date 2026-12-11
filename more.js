@@ -219,11 +219,12 @@ function loadTripForm() {
 }
 
 // 地址轉座標（OpenStreetMap Nominatim）；完整門牌查不到就退回查路名
-async function geocode(q) {
+// cc：限定國家（例如 'tw'），避免同名地點被找到國外去
+async function geocode(q, cc = '') {
   const tries = [q, q.replace(/\d+號.*$/, ''), q.replace(/[一二三四五六七八九十\d]+段.*$/, '')].filter((x, i, a) => x && a.indexOf(x) === i);
   for (const t of tries) {
-    const d = await getJSON(`https://nominatim.openstreetmap.org/search?format=json&limit=1&accept-language=zh-TW&q=${encodeURIComponent(t)}`);
-    if (d[0]) return { lat: +d[0].lat, lon: +d[0].lon, approx: t !== q };
+    const d = await getJSON(`https://nominatim.openstreetmap.org/search?format=json&limit=1&accept-language=zh-TW${cc ? '&countrycodes=' + cc : ''}&q=${encodeURIComponent(t)}`);
+    if (d[0]) return { lat: +d[0].lat, lon: +d[0].lon, approx: t !== q, name: d[0].display_name };
   }
   throw new Error(`找不到「${q}」，請改寫成路名或地標`);
 }
@@ -237,24 +238,35 @@ async function estimateTravel() {
   }
   try {
     msg.textContent = '估算中…';
+    const ap = airportOf();
+    let from = trip.origin === '目前位置' ? '目前位置' : '';
     if (trip.oLat == null) {
       if (!trip.origin) throw new Error('請先填出發地點或按 📍');
-      const g = await geocode(trip.origin);
+      const g = await geocode(trip.origin, ap.tw ? 'tw' : '');
       trip.oLat = g.lat; trip.oLon = g.lon;
+      from = g.name.split(',').slice(0, 3).join(',');
       if (g.approx) msg.textContent = '門牌找不到，改用路名位置估算…';
     }
-    const ap = airportOf();
     if (ap.lat == null) {
       const g = await geocode(trip.other);
       trip.aLat = ap.lat = g.lat; trip.aLon = ap.lon = g.lon;
     }
-    const r = await getJSON(`https://router.project-osrm.org/route/v1/driving/${trip.oLon},${trip.oLat};${ap.lon},${ap.lat}?overview=false`);
-    if (r.code !== 'Ok') throw new Error('路線規劃失敗');
+    // 台灣機場：出發地直線超過 450 公里，八成是地點找錯
+    const straight = distM({ lat: trip.oLat, lon: trip.oLon }, ap) / 1000;
+    if (ap.tw && straight > 450) {
+      trip.oLat = trip.oLon = null; store.set('trip', trip);
+      throw new Error(`出發地點好像找錯位置了${from ? `（找到：${from}）` : ''}，請寫完整一點，例如「台中市 台中車站」`);
+    }
+    // exclude=ferry：不走渡輪，避免繞到離島或對岸
+    const r = await getJSON(`https://router.project-osrm.org/route/v1/driving/${trip.oLon},${trip.oLat};${ap.lon},${ap.lat}?overview=false&exclude=ferry`);
+    if (r.code !== 'Ok') throw new Error('路線規劃失敗，請直接填路程時間');
+    const km = r.routes[0].distance / 1000;
+    if (km > straight * 3 + 30) throw new Error(`規劃出的路線繞太遠（${km.toFixed(0)} 公里），可能地點不準，請直接填路程時間`);
     const base = r.routes[0].duration / 60;
     trip.travel = Math.round(base * 1.15 + 5); // 估算不含即時路況，加 15%＋5 分緩衝
     $('tpTravel').value = hrs(trip.travel);
     store.set('trip', trip);
-    msg.textContent = `距離 ${(r.routes[0].distance / 1000).toFixed(0)} 公里，順暢約 ${hrs(base)} 小時；已加緩衝填入 ${hrs(trip.travel)} 小時。出門前再用 Google 地圖看即時路況。`;
+    msg.textContent = `${from ? `從「${from}」出發，` : ''}距離 ${km.toFixed(0)} 公里，順暢約 ${hrs(base)} 小時；已加緩衝填入 ${hrs(trip.travel)} 小時。出門前再用 Google 地圖看即時路況。`;
     renderTrip(); renderBanner();
     checkTripWeather();
   } catch (e) {
