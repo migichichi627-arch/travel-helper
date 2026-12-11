@@ -156,6 +156,8 @@ let tripWx = null; // { rain, gust, at }
 
 const hhmm = (d) => d.toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit', hour12: false });
 const mdhm = (d) => `${d.getMonth() + 1}/${d.getDate()}（${'日一二三四五六'[d.getDay()]}）${hhmm(d)}`;
+// 路程內部用分鐘存，畫面一律顯示小時（最多兩位小數）
+const hrs = (min) => +(min / 60).toFixed(2);
 function durText(ms) {
   const m = Math.round(Math.abs(ms) / 60000);
   const h = Math.floor(m / 60);
@@ -192,7 +194,7 @@ function saveTrip() {
   trip.airport = $('tpAirport').value;
   trip.other = $('tpOther').value.trim();
   trip.mode = $('tpMode').value;
-  trip.travel = +$('tpTravel').value || 0;
+  trip.travel = Math.round((+$('tpTravel').value || 0) * 60);
   trip.early = +$('tpEarly').value;
   trip.peak = $('tpPeak').checked;
   if (trip.origin !== $('tpOrigin').value.trim()) { trip.origin = $('tpOrigin').value.trim(); if (trip.origin !== '目前位置') { trip.oLat = trip.oLon = null; } }
@@ -211,7 +213,7 @@ function loadTripForm() {
   $('tpOther').hidden = trip.airport !== 'OTHER';
   $('tpOrigin').value = trip.origin;
   $('tpMode').value = trip.mode;
-  $('tpTravel').value = trip.travel;
+  $('tpTravel').value = hrs(trip.travel);
   $('tpEarly').value = trip.early;
   $('tpPeak').checked = trip.peak;
 }
@@ -250,9 +252,9 @@ async function estimateTravel() {
     if (r.code !== 'Ok') throw new Error('路線規劃失敗');
     const base = r.routes[0].duration / 60;
     trip.travel = Math.round(base * 1.15 + 5); // 估算不含即時路況，加 15%＋5 分緩衝
-    $('tpTravel').value = trip.travel;
+    $('tpTravel').value = hrs(trip.travel);
     store.set('trip', trip);
-    msg.textContent = `距離 ${(r.routes[0].distance / 1000).toFixed(0)} 公里，順暢約 ${Math.round(base)} 分；已加緩衝填入 ${trip.travel} 分。出門前再用 Google 地圖看即時路況。`;
+    msg.textContent = `距離 ${(r.routes[0].distance / 1000).toFixed(0)} 公里，順暢約 ${hrs(base)} 小時；已加緩衝填入 ${hrs(trip.travel)} 小時。出門前再用 Google 地圖看即時路況。`;
     renderTrip(); renderBanner();
     checkTripWeather();
   } catch (e) {
@@ -309,7 +311,7 @@ function renderTrip() {
     '<table class="breakdown">' +
     `<tr><td>✈️ 起飛</td><td>${mdhm(c.takeoff)}${trip.flight ? `（${esc(trip.flight)}）` : ''}</td></tr>` +
     `<tr><td>🛄 抵達機場</td><td>${hhmm(c.arrive)}（提早 ${trip.early / 60} 小時）</td></tr>` +
-    `<tr><td>${trip.mode === 'car' ? '🚗' : '🚇'} 路程</td><td>${c.travel} 分</td></tr>` +
+    `<tr><td>${trip.mode === 'car' ? '🚗' : '🚇'} 路程</td><td>${hrs(c.travel)} 小時</td></tr>` +
     (c.parts.length ? `<tr><td>➕ 緩衝</td><td>${c.parts.map(esc).join('<br>')}</td></tr>` : '') +
     '</table>' +
     (warns.length ? `<div class="tip">${warns.map(esc).join('<br>')}</div>` : '') +

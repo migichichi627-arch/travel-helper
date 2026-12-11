@@ -230,7 +230,7 @@ async function loadFx() {
 function renderFx() {
   const cur = state.country.cur;
   $('fxCurLabel').textContent = `${cur} ${CURRENCY_NAMES[cur] || ''}`;
-  const step = { JPY: [100, 500, 1000, 5000, 10000], KRW: [1000, 5000, 10000, 50000], HUF: [1000, 5000, 10000], ISK: [1000, 5000, 10000] }[cur] || [1, 5, 10, 50, 100];
+  const step = { TWD: [100, 500, 1000, 2000], JPY: [100, 500, 1000, 5000, 10000], KRW: [1000, 5000, 10000, 50000], HUF: [1000, 5000, 10000], ISK: [1000, 5000, 10000] }[cur] || [1, 5, 10, 50, 100];
   $('fxQuick').innerHTML = step.map((v) => `<button class="chip" data-v="${v}">${v.toLocaleString()} ${cur}</button>`).join('');
   $('fxQuick').querySelectorAll('button').forEach((b) => (b.onclick = () => { $('fxForeign').value = b.dataset.v; convert('f'); }));
   if (!fxData) { $('fxInfo').textContent = '載入匯率中…'; return; }
@@ -404,13 +404,27 @@ const WC_CATS = {
   toilets: { name: '🚻 廁所', q: 'nwr["amenity"="toilets"]' },
   konbini: { name: '🏪 便利商店', q: 'nwr["shop"="convenience"]' },
   rx: { name: '💊 藥局', q: ['nwr["amenity"="pharmacy"]', 'nwr["shop"="chemist"]'] },
+  eat: { name: '🍽️ 餐廳', q: 'nwr["amenity"="restaurant"]' },
   station: { name: '🚉 車站', q: 'nwr["railway"="station"]' },
   food: { name: '🍔 連鎖速食/咖啡', q: 'nwr["amenity"~"^(fast_food|cafe)$"]["brand"]' },
   mall: { name: '🛍️ 百貨商場', q: 'nwr["shop"~"^(mall|department_store)$"]' },
 };
 let wcOn = new Set();
-// 只勾了藥局（沒勾其他）時，地圖保底改搜藥局
-const rxOnly = () => wcOn.size === 1 && wcOn.has('rx');
+const CUISINE = {
+  chinese: '中式', japanese: '日式', korean: '韓式', taiwanese: '台式', thai: '泰式', vietnamese: '越式', indian: '印度',
+  italian: '義式', french: '法式', spanish: '西式', german: '德式', american: '美式', mexican: '墨西哥', greek: '希臘',
+  pizza: '披薩', burger: '漢堡', sushi: '壽司', ramen: '拉麵', noodle: '麵食', udon: '烏龍麵', soba: '蕎麥麵',
+  dumplings: '餃子', hot_pot: '火鍋', barbecue: '燒烤', yakiniku: '燒肉', steak_house: '牛排', seafood: '海鮮',
+  chicken: '雞肉', curry: '咖哩', vegetarian: '素食', vegan: '純素', regional: '在地料理', asian: '亞洲', breakfast: '早餐',
+  coffee_shop: '咖啡', tea: '茶飲', bubble_tea: '手搖飲', dessert: '甜點', ice_cream: '冰品', sandwich: '三明治', kebab: '沙威瑪',
+};
+// 地圖保底要搜什麼：只勾藥局搜藥局、只勾餐廳搜餐廳，其他情況搜廁所
+const MAP_KW = {
+  wc: { label: '廁所', kakao: '화장실', amap: '厕所', JP: 'トイレ', TW: '廁所', def: 'public toilet' },
+  rx: { label: '藥局', kakao: '약국', amap: '药店', JP: 'ドラッグストア', TW: '藥局', def: 'pharmacy' },
+  eat: { label: '餐廳', kakao: '음식점', amap: '餐厅', JP: 'レストラン', TW: '餐廳', def: 'restaurant' },
+};
+const mapKind = () => (wcOn.size === 1 && MAP_KW[[...wcOn][0]] ? [...wcOn][0] : 'wc');
 
 function renderWcCats() {
   wcOn = new Set(state.country.cats);
@@ -430,19 +444,21 @@ function updateWcNote() {
     KR: '韓國地鐵站幾乎都有免費廁所，是最穩的選擇。',
     US: '美國公廁少，連鎖速食、咖啡店、百貨最常見；部分要消費或跟店員拿密碼。',
     CN: '景區、地鐵站多有公廁；記得自備衛生紙。',
+    TW: '便利商店多數可借廁所，捷運站、火車站、公園廁所免費。',
   };
   const rxNotes = {
     JP: '藥妝店（ドラッグストア）可買成藥；要拿處方藥找「調剤薬局」。',
     KR: '藥局（약국）認綠色招牌，成藥要跟藥師買；便利商店也有少量常備藥。',
     US: 'CVS、Walgreens 等可買成藥；處方藥需要美國醫師處方。',
     CN: '藥店（药店／药房）很多，招牌常見綠色十字。',
+    TW: '社區藥局可買成藥；藥妝店（屈臣氏、康是美）有常備藥，處方藥要到健保特約藥局。',
   };
   const parts = [];
-  if (!rxOnly()) parts.push(notes[state.country.id] || '歐洲公廁常要收費（約 0.5–1 歐元），備零錢；車站、百貨、速食店是常見選擇。');
+  if (mapKind() === 'wc') parts.push(notes[state.country.id] || '歐洲公廁常要收費（約 0.5–1 歐元），備零錢；車站、百貨、速食店是常見選擇。');
   if (wcOn.has('rx')) parts.push(rxNotes[state.country.id] || '歐洲藥局認綠色十字招牌，成藥多半也要跟藥師買；週日常只剩值班藥局營業。');
   if (state.country.note) parts.push(state.country.note);
   $('wcNote').textContent = parts.join(' ');
-  $('wcMap').textContent = `🗺️ 急！直接用地圖 App 搜${rxOnly() ? '藥局' : '廁所'}`;
+  $('wcMap').textContent = `🗺️ 急！直接用地圖 App 搜${MAP_KW[mapKind()].label}`;
   if (state.loc) $('wcMap').href = wcMapSearch();
 }
 
@@ -457,10 +473,10 @@ const sleep = (ms) => new Promise((ok) => setTimeout(ok, ms));
 function wcMapSearch() {
   const { lat, lon } = state.loc;
   const p = state.country.maps;
-  const rx = rxOnly();
-  if (p === 'kakao') return 'https://map.kakao.com/link/search/' + encodeURIComponent(rx ? '약국' : '화장실');
-  if (p === 'amap') return `https://uri.amap.com/search?keyword=${encodeURIComponent(rx ? '药店' : '厕所')}&center=${lon},${lat}&coordinate=wgs84&callnative=1`;
-  const kw = rx ? ({ JP: 'ドラッグストア' }[state.country.id] || 'pharmacy') : ({ JP: 'トイレ' }[state.country.id] || 'public toilet');
+  const k = MAP_KW[mapKind()];
+  if (p === 'kakao') return 'https://map.kakao.com/link/search/' + encodeURIComponent(k.kakao);
+  if (p === 'amap') return `https://uri.amap.com/search?keyword=${encodeURIComponent(k.amap)}&center=${lon},${lat}&coordinate=wgs84&callnative=1`;
+  const kw = k[state.country.id] || k.def;
   return `https://www.google.com/maps/search/${encodeURIComponent(kw)}/@${lat},${lon},16z`;
 }
 
@@ -473,7 +489,7 @@ async function searchWc() {
   list.insertAdjacentHTML('beforeend', '<div class="item muted" id="wcLoading">搜尋中…</div>');
   const r = +$('wcRadius').value;
   const { lat, lon } = state.loc;
-  const q = `[out:json][timeout:25];(${cats.flatMap((c) => [].concat(c.q)).map((s) => `${s}(around:${r},${lat},${lon});`).join('')});out center 80;`;
+  const q = `[out:json][timeout:25];(${cats.flatMap((c) => [].concat(c.q)).map((s) => `${s}(around:${r},${lat},${lon});`).join('')});out center 300;`;
   let data = null, err = null;
   for (const [i, ep] of OVERPASS.entries()) {
     if (i) {
@@ -489,7 +505,7 @@ async function searchWc() {
   $('wcLoading')?.remove();
   if (!data) {
     list.insertAdjacentHTML('beforeend', `<div class="item"><div class="error">搜尋失敗：${esc(err?.message)}。免費資料伺服器偶爾滿載，可以過一下再按一次。</div>` +
-      `<div class="actions"><a class="btn sm primary" href="${wcMapSearch()}" target="_blank" rel="noopener">🗺️ 改用${mapName()}直接搜${rxOnly() ? '藥局' : '廁所'}</a></div></div>`);
+      `<div class="actions"><a class="btn sm primary" href="${wcMapSearch()}" target="_blank" rel="noopener">🗺️ 改用${mapName()}直接搜${MAP_KW[mapKind()].label}</a></div></div>`);
     return;
   }
 
@@ -498,6 +514,7 @@ async function searchWc() {
     const p = { lat: el.lat ?? el.center?.lat, lon: el.lon ?? el.center?.lon };
     let kind = 'toilets';
     if (t.amenity === 'pharmacy' || t.shop === 'chemist') kind = 'rx';
+    else if (t.amenity === 'restaurant') kind = 'eat';
     else if (t.amenity === 'toilets') kind = 'toilets';
     else if (t.shop === 'convenience') kind = 'konbini';
     else if (t.railway === 'station') kind = 'station';
@@ -516,6 +533,8 @@ async function searchWc() {
     tags.push(`<span class="tag">${x.kind === 'rx' && t.shop === 'chemist' ? '🧴 藥妝店' : cat.name}</span>`);
     if (x.kind === 'rx') {
       if (t.dispensing === 'yes') tags.push('<span class="tag good">可調劑處方</span>');
+    } else if (x.kind === 'eat') {
+      if (t.cuisine) tags.push(`<span class="tag">${esc(t.cuisine.split(';').map((c) => CUISINE[c.trim()] || c.trim()).join('、'))}</span>`);
     } else if (x.kind === 'toilets') {
       if (t.fee === 'no') tags.push('<span class="tag good">免費</span>');
       if (t.fee === 'yes') tags.push(`<span class="tag warn">收費${t.charge ? ' ' + esc(t.charge) : ''}</span>`);

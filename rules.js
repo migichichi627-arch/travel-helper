@@ -139,6 +139,7 @@ const CHECK_COUNTRY = {
 
 // 當地行情查詢（比價用）
 const LOCAL_SHOP = {
+  TW: [['momo 購物網', 'https://www.momoshop.com.tw/search/searchShop.jsp?keyword='], ['PChome 24h', 'https://24h.pchome.com.tw/search/?q=']],
   JP: [['Amazon Japan', 'https://www.amazon.co.jp/s?k='], ['價格.com', 'https://kakaku.com/search_results/?query=']],
   KR: [['Coupang', 'https://www.coupang.com/np/search?q='], ['Naver 購物', 'https://search.shopping.naver.com/search/all?query=']],
   US: [['Amazon', 'https://www.amazon.com/s?k='], ['Walmart', 'https://www.walmart.com/search?q=']],

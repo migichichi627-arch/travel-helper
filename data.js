@@ -4,6 +4,7 @@
 const LANGS = {
   jpn: { name: '日文', mt: 'ja' },
   kor: { name: '韓文', mt: 'ko' },
+  chi_tra: { name: '繁體中文', mt: 'zh-TW' },
   chi_sim: { name: '簡體中文', mt: 'zh-CN' },
   eng: { name: '英文', mt: 'en' },
   deu: { name: '德文', mt: 'de' },
@@ -33,13 +34,15 @@ const LANGS = {
 };
 
 const CURRENCY_NAMES = {
-  JPY: '日圓', KRW: '韓元', USD: '美元', CNY: '人民幣', EUR: '歐元',
+  TWD: '新台幣', JPY: '日圓', KRW: '韓元', USD: '美元', CNY: '人民幣', EUR: '歐元',
   CZK: '捷克克朗', DKK: '丹麥克朗', HUF: '匈牙利福林', ISK: '冰島克朗',
   CHF: '瑞士法郎', NOK: '挪威克朗', PLN: '波蘭茲羅提', RON: '羅馬尼亞列伊', SEK: '瑞典克朗',
 };
 
-// toilets 預設勾選的類別：toilets 公廁、konbini 便利商店、food 連鎖速食/咖啡、mall 百貨商場、station 車站
+// cats 附近預設勾選的類別：toilets 廁所、konbini 便利商店、rx 藥局、eat 餐廳、food 連鎖速食/咖啡、mall 百貨商場、station 車站
 const COUNTRIES = [
+  { id: 'TW', name: '台灣', flag: '🇹🇼', cur: 'TWD', langs: ['chi_tra', 'eng'], maps: 'google', cats: ['toilets', 'konbini', 'station'],
+    cities: [['台北', 25.0478, 121.5170], ['新北', 25.0120, 121.4657], ['桃園', 24.9937, 121.3010], ['台中', 24.1477, 120.6736], ['台南', 22.9999, 120.2270], ['高雄', 22.6273, 120.3014], ['花蓮', 23.9872, 121.6015], ['台東', 22.7583, 121.1444]] },
   { id: 'JP', name: '日本', flag: '🇯🇵', cur: 'JPY', langs: ['jpn', 'eng'], maps: 'google', cats: ['toilets', 'konbini', 'station'],
     cities: [['東京', 35.6812, 139.7671], ['大阪', 34.7025, 135.4959], ['京都', 35.0116, 135.7681], ['福岡', 33.5902, 130.4207], ['札幌', 43.0618, 141.3545], ['那霸', 26.2124, 127.6809]] },
   { id: 'KR', name: '韓國', flag: '🇰🇷', cur: 'KRW', langs: ['kor', 'eng'], maps: 'kakao', cats: ['toilets', 'station'],
