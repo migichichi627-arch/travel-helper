@@ -32,7 +32,7 @@
     </div>
 
     <!-- 匯率＋比價 -->
-    <section id="tab-price" class="tab">
+    <section id="tab-price" class="tab" hidden>
       <div class="card">
         <b>💱 匯率換算</b>
         <label class="fx-row">
@@ -81,7 +81,7 @@
     </section>
 
     <!-- 拍照翻譯 -->
-    <section id="tab-ocr" class="tab" hidden>
+    <section id="tab-ocr" class="tab">
       <div class="card">
         <div class="row">
           <label class="grow">原文語言
@@ -211,8 +211,8 @@
 
   <nav class="tabbar">
     <button data-tab="trip">🧳<span>行前</span></button>
-    <button data-tab="price" class="on">💰<span>匯率比價</span></button>
-    <button data-tab="ocr">📷<span>翻譯</span></button>
+    <button data-tab="price">💰<span>匯率比價</span></button>
+    <button data-tab="ocr" class="on">📷<span>翻譯</span></button>
     <button data-tab="wc">🚻<span>廁所</span></button>
     <button data-tab="guide">🏛️<span>導覽</span></button>
   </nav>

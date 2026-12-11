@@ -13,7 +13,7 @@ const store = {
 const state = {
   country: null,
   loc: null,          // { lat, lon, label, gps }
-  tab: 'price',
+  tab: 'ocr',
   loaded: {},         // 每個分頁對應的位置是否已載入
 };
 
