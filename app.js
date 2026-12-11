@@ -13,7 +13,7 @@ const store = {
 const state = {
   country: null,
   loc: null,          // { lat, lon, label, gps }
-  tab: 'weather',
+  tab: 'price',
   loaded: {},         // 每個分頁對應的位置是否已載入
 };
 
@@ -98,6 +98,7 @@ function setLoc(loc) {
   $('wcMap').href = wcMapSearch();
   $('wcList').innerHTML = '';
   $('gdList').innerHTML = '';
+  loadWeather(); // 天氣一直顯示在頂端，換地點就重抓
   loadTab();
 }
 
@@ -118,6 +119,7 @@ function initTabs() {
   document.querySelectorAll('.tabbar button').forEach((b) => {
     b.onclick = () => {
       state.tab = b.dataset.tab;
+      if (!$('wxPanel').hidden) toggleWeather(); // 換分頁時收起天氣
       document.querySelectorAll('.tabbar button').forEach((x) => x.classList.toggle('on', x === b));
       document.querySelectorAll('.tab').forEach((s) => (s.hidden = s.id !== 'tab-' + state.tab));
       loadTab();
@@ -125,8 +127,7 @@ function initTabs() {
   });
 }
 function loadTab() {
-  if (state.tab === 'weather' && !state.loaded.weather) loadWeather();
-  if ((state.tab === 'fx' || state.tab === 'price') && !state.loaded.fx) loadFx();
+  if (state.tab === 'price' && !state.loaded.fx) loadFx();
   window.onTabShow?.(state.tab); // more.js 的分頁
 }
 
@@ -142,11 +143,20 @@ const WMO = {
 };
 const wmo = (c) => WMO[c] || ['🌡️', '—'];
 
+// 頂端天氣條：點一下展開／收起 7 天預報
+function toggleWeather() {
+  const open = $('wxPanel').hidden;
+  $('wxPanel').hidden = !open;
+  $('wxPill').setAttribute('aria-expanded', open);
+  $('wxPill').classList.toggle('open', open);
+  if (open) window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
 async function loadWeather() {
-  state.loaded.weather = true;
   const box = $('weather');
   const { lat, lon } = state.loc;
   box.innerHTML = '<span class="muted">載入天氣中…</span>';
+  $('wxPill').innerHTML = '🌡️ 天氣載入中…';
   const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}` +
     '&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m' +
     '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,uv_index_max' +
@@ -158,8 +168,10 @@ async function loadWeather() {
   } catch (e) {
     const cache = store.get('wx:' + lat.toFixed(2) + ',' + lon.toFixed(2), null);
     if (cache) renderWeather(cache.d, cache.at);
-    else box.innerHTML = `<div class="error">天氣載入失敗：${esc(e.message)}</div>`;
-    state.loaded.weather = false;
+    else {
+      box.innerHTML = `<div class="error">天氣載入失敗：${esc(e.message)}</div>`;
+      $('wxPill').innerHTML = '🌡️ 天氣載入失敗，點這裡看原因';
+    }
   }
 }
 
@@ -181,6 +193,11 @@ function renderWeather(d, cachedAt) {
   if (dy.temperature_2m_min[0] <= 5) tips.push('最低溫 5 度以下，需要厚外套、手套。');
   if (dy.uv_index_max[0] >= 7) tips.push(`紫外線指數 ${Math.round(dy.uv_index_max[0])}，注意防曬。`);
   const localTime = c.time.replace('T', ' ');
+  // 頂端一行：目前天氣＋今天高低溫、降雨
+  $('wxPill').innerHTML =
+    `<span class="wx-pill-main">${ic} <b>${Math.round(c.temperature_2m)}°C</b> ${desc}</span>` +
+    `<span class="wx-pill-sub">${Math.round(dy.temperature_2m_max[0])}°/${Math.round(dy.temperature_2m_min[0])}°・☔${rain ?? '–'}%${tips.length ? '・⚠️' : ''}${cachedAt ? '・離線' : ''}</span>` +
+    '<span class="wx-pill-arrow">▾</span>';
   $('weather').innerHTML =
     `<div class="wx-now"><div class="wx-icon">${ic}</div><div><div class="wx-temp">${Math.round(c.temperature_2m)}°C</div>` +
     `<div>${desc}・體感 ${Math.round(c.apparent_temperature)}°</div></div></div>` +
@@ -535,6 +552,7 @@ function speak(text, lang) {
 function init() {
   initTabs();
   initOcr();
+  $('wxPill').onclick = toggleWeather;
   $('fxForeign').oninput = () => convert('f');
   $('fxTwd').oninput = () => convert('t');
   $('wcSearch').onclick = searchWc;
