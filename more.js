@@ -240,7 +240,8 @@ async function estimateTravel() {
     msg.textContent = '估算中…';
     const ap = airportOf();
     let from = trip.origin === '目前位置' ? '目前位置' : '';
-    if (trip.oLat == null) {
+    // 除了 📍 目前位置，每次都重新查地址（避免沿用之前查錯的座標）
+    if (trip.origin !== '目前位置' || trip.oLat == null) {
       if (!trip.origin) throw new Error('請先填出發地點或按 📍');
       const g = await geocode(trip.origin, ap.tw ? 'tw' : '');
       trip.oLat = g.lat; trip.oLon = g.lon;
@@ -257,7 +258,8 @@ async function estimateTravel() {
       trip.oLat = trip.oLon = null; store.set('trip', trip);
       throw new Error(`出發地點好像找錯位置了${from ? `（找到：${from}）` : ''}，請寫完整一點，例如「台中市 台中車站」`);
     }
-    const r = await getJSON(`https://router.project-osrm.org/route/v1/driving/${trip.oLon},${trip.oLat};${ap.lon},${ap.lat}?overview=false`);
+    const r = await getJSON(`https://router.project-osrm.org/route/v1/driving/${trip.oLon},${trip.oLat};${ap.lon},${ap.lat}?overview=false`)
+      .catch((e) => { throw e.status === 400 ? new Error(`找不到開車到機場的路線${from ? `（出發地找到：${from}）` : ''}，請把地點寫完整一點，例如「台中市 台中車站」`) : e; });
     if (r.code !== 'Ok') throw new Error('路線規劃失敗，請直接填路程時間');
     const km = r.routes[0].distance / 1000;
     // 路線繞太遠（例如走渡輪到對岸）就不採用
