@@ -134,12 +134,12 @@ function renderCustoms() {
 function initPrice() {
   $('prFile').onchange = (e) => {
     const f = e.target.files[0];
-    if (f) { pricePhoto = f; $('prImgWrap').hidden = false; priceOcr(f); }
+    if (f) { pricePhoto = f; priceOcr(f); }
     e.target.value = '';
   };
   // 以圖搜尋：用系統分享選單把照片交給 Google App（智慧鏡頭）
   $('prShare').onclick = async () => {
-    if (!pricePhoto) return;
+    if (!pricePhoto) return alert('請先按「拍標價／商品」拍一張商品照片。');
     const file = new File([pricePhoto], pricePhoto.name || 'photo.jpg', { type: pricePhoto.type || 'image/jpeg' });
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
       try { await navigator.share({ files: [file] }); } catch (e) { /* 使用者取消 */ }
@@ -153,7 +153,7 @@ function initPrice() {
     priceOcrText = '';
     $('prCands').innerHTML = ''; $('prStatus').textContent = '';
     $('prPreview').hidden = true; $('prOcrWrap').hidden = true;
-    pricePhoto = null; $('prImgWrap').hidden = true;
+    pricePhoto = null;
     calcPrice();
   };
 }

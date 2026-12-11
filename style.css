@@ -181,3 +181,5 @@ label.inline input { width: auto; min-height: 0; }
 .home-card.wide .tic { margin: 0; }
 .home-card.wide b { display: block; font-size: 19px; }
 .home-card.wide span { display: block; }
+.img-search { background: var(--main-soft); border-radius: 12px; padding: 10px 12px; margin: 10px 0; }
+.img-search .actions { margin: 6px 0; }
