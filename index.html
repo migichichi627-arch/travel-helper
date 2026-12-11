@@ -163,9 +163,13 @@
       </div>
     </section>
 
-    <!-- 廁所 -->
+    <!-- 附近：廁所／藥局 -->
     <section id="tab-wc" class="tab" hidden>
       <div class="card">
+        <div class="seg" id="nearMode">
+          <button data-mode="wc" class="on">🚻 廁所</button>
+          <button data-mode="rx">💊 藥局</button>
+        </div>
         <div id="wcCats" class="chips"></div>
         <div class="row">
           <label class="grow">範圍
@@ -176,9 +180,9 @@
               <option value="2000">2 公里</option>
             </select>
           </label>
-          <button id="wcSearch" class="btn primary">🚻 找附近</button>
+          <button id="wcSearch" class="btn primary">🔍 找附近</button>
         </div>
-        <a id="wcMap" class="btn block" target="_blank" rel="noopener">🗺️ 急！直接用地圖 App 搜廁所</a>
+        <a id="wcMap" class="btn block" target="_blank" rel="noopener">🗺️ 急！直接用地圖 App 搜</a>
         <div id="wcNote" class="muted small"></div>
       </div>
       <div id="wcList"></div>
@@ -213,7 +217,7 @@
     <button data-tab="trip">🧳<span>行前</span></button>
     <button data-tab="price">💰<span>匯率比價</span></button>
     <button data-tab="ocr" class="on">📷<span>翻譯</span></button>
-    <button data-tab="wc">🚻<span>附近</span></button>
+    <button data-tab="wc">📍<span>附近</span></button>
     <button data-tab="guide">🏛️<span>導覽</span></button>
   </nav>
 
