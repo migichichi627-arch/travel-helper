@@ -13,7 +13,7 @@ html, body { margin: 0; }
 body {
   font-family: -apple-system, "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", sans-serif;
   background: var(--bg); color: var(--text); font-size: 16px; line-height: 1.5;
-  padding-bottom: calc(72px + env(safe-area-inset-bottom));
+  padding-bottom: calc(86px + env(safe-area-inset-bottom));
 }
 main { max-width: 720px; margin: 0 auto; padding: 12px; }
 [hidden] { display: none !important; }
@@ -61,10 +61,10 @@ textarea { resize: vertical; }
   position: fixed; left: 0; right: 0; bottom: 0; display: flex; background: var(--card); border-top: 1px solid var(--line);
   padding-bottom: env(safe-area-inset-bottom); z-index: 10;
 }
-.tabbar button { flex: 1; min-width: 0; border: 0; background: none; font-size: 20px; padding: 6px 0; min-height: 60px; color: var(--muted); }
+.tabbar button { flex: 1; min-width: 0; border: 0; background: none; font-size: 20px; padding: 6px 0; min-height: 72px; color: var(--muted); }
 .tabbar button span { display: block; font-size: 11px; }
-.tabbar button .tic { display: block; width: 36px; height: 36px; margin: 0 auto 2px; border-radius: 10px; background-size: cover; background-position: center; filter: opacity(.8); transition: transform .15s, filter .15s; }
-.tabbar button.on .tic { filter: none; transform: scale(1.12); box-shadow: 0 0 0 2px var(--main); }
+.tabbar button .tic { display: block; width: 48px; height: 48px; margin: 0 auto 3px; border-radius: 13px; background-size: cover; background-position: center; filter: opacity(.8); transition: transform .15s, filter .15s; }
+.tabbar button.on .tic { filter: none; transform: scale(1.08); box-shadow: 0 0 0 2px var(--main); }
 .tabbar button.on { color: var(--main); font-weight: 700; }
 
 /* 頂端天氣條 */
