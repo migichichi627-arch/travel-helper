@@ -605,6 +605,131 @@ function initChecklist() {
   renderChecklist();
 }
 
+
+// ═════════════ 筆記（文字＋照片，存在手機的 IndexedDB）═════════════
+const NOTE_CAT = { buy: '🛍️ 想買', tip: '⚠️ 注意事項', other: '📌 其他' };
+let notes = [];
+let ntDraft = { cat: 'buy', photos: [] }; // photos: Blob[]
+let ntEditId = null;
+let ntFilter = 'all';
+
+function ntDb() {
+  return new Promise((ok, bad) => {
+    const r = indexedDB.open('travel-notes', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('notes', { keyPath: 'id' });
+    r.onsuccess = () => ok(r.result);
+    r.onerror = () => bad(r.error);
+  });
+}
+async function ntTx(mode, fn) {
+  const db = await ntDb();
+  return new Promise((ok, bad) => {
+    const t = db.transaction('notes', mode);
+    const req = fn(t.objectStore('notes'));
+    t.oncomplete = () => ok(req && req.result);
+    t.onerror = () => bad(t.error);
+  });
+}
+const ntAll = () => ntTx('readonly', (s) => s.getAll());
+const ntPut = (n) => ntTx('readwrite', (s) => s.put(n));
+const ntDel = (id) => ntTx('readwrite', (s) => s.delete(id));
+
+// 照片縮到長邊 1280、JPEG，省空間
+function shrinkImage(file) {
+  return new Promise((ok) => {
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    img.onload = () => {
+      const k = Math.min(1, 1280 / Math.max(img.width, img.height));
+      const cv = document.createElement('canvas');
+      cv.width = Math.round(img.width * k); cv.height = Math.round(img.height * k);
+      cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+      URL.revokeObjectURL(url);
+      cv.toBlob((b) => ok(b || file), 'image/jpeg', 0.8);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); ok(file); };
+    img.src = url;
+  });
+}
+
+function ntRenderDraft() {
+  document.querySelectorAll('#ntCatPick .chip').forEach((b) => b.classList.toggle('on', b.dataset.c === ntDraft.cat));
+  $('ntThumbs').innerHTML = ntDraft.photos.map((p, i) => `<div class="th"><img src="${URL.createObjectURL(p)}" alt=""><button class="x" data-i="${i}">✕</button></div>`).join('');
+  $('ntThumbs').querySelectorAll('.x').forEach((b) => (b.onclick = () => { ntDraft.photos.splice(+b.dataset.i, 1); ntRenderDraft(); }));
+  $('ntCancel').hidden = !ntEditId;
+  $('ntSave').textContent = ntEditId ? '💾 更新' : '💾 儲存';
+}
+
+function ntResetDraft() {
+  ntEditId = null;
+  ntDraft = { cat: ntDraft.cat, photos: [] };
+  $('ntText').value = '';
+  ntRenderDraft();
+}
+
+function ntRenderList() {
+  const list = notes.filter((n) => ntFilter === 'all' || n.cat === ntFilter).sort((a, b) => (a.done - b.done) || b.time - a.time);
+  document.querySelectorAll('#ntFilter .chip').forEach((b) => b.classList.toggle('on', b.dataset.c === ntFilter));
+  if (!list.length) { $('ntList').innerHTML = `<div class="card muted">${notes.length ? '這個分類還沒有筆記。' : '還沒有筆記，寫下想買的東西或注意事項吧！'}</div>`; return; }
+  $('ntList').innerHTML = list.map((n) => `<div class="card note ${n.done ? 'done' : ''}" data-id="${n.id}">
+    <div class="note-head"><span class="tag">${NOTE_CAT[n.cat]}</span><span class="muted small">${mdhm(new Date(n.time))}</span></div>
+    ${n.text ? `<div class="note-text">${esc(n.text)}</div>` : ''}
+    ${n.photos.length ? `<div class="note-photos">${n.photos.map((p, i) => `<img src="${URL.createObjectURL(p)}" data-i="${i}" alt="">`).join('')}</div>` : ''}
+    <div class="actions">
+      ${n.cat === 'buy' ? `<button class="btn sm" data-act="done">${n.done ? '↩️ 還沒買' : '✅ 買到了'}</button>` : `<button class="btn sm" data-act="done">${n.done ? '↩️ 取消完成' : '✅ 完成'}</button>`}
+      <button class="btn sm" data-act="edit">✏️ 編輯</button>
+      <button class="btn sm" data-act="del">🗑️ 刪除</button>
+    </div></div>`).join('');
+  $('ntList').querySelectorAll('.note').forEach((el) => {
+    const n = notes.find((x) => x.id === el.dataset.id);
+    el.querySelectorAll('.note-photos img').forEach((img) => (img.onclick = () => { $('ntViewer').querySelector('img').src = img.src; $('ntViewer').hidden = false; }));
+    el.querySelector('[data-act="done"]').onclick = async () => { n.done = !n.done; await ntPut(n); ntRenderList(); };
+    el.querySelector('[data-act="del"]').onclick = async () => {
+      if (!confirm('確定刪除這則筆記？刪除後無法復原。')) return;
+      await ntDel(n.id); notes = notes.filter((x) => x.id !== n.id); ntRenderList();
+    };
+    el.querySelector('[data-act="edit"]').onclick = () => {
+      ntEditId = n.id;
+      ntDraft = { cat: n.cat, photos: [...n.photos] };
+      $('ntText').value = n.text;
+      ntRenderDraft();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+  });
+}
+
+async function ntSave() {
+  const text = $('ntText').value.trim();
+  if (!text && !ntDraft.photos.length) return alert('寫點文字或附一張照片再儲存。');
+  const old = notes.find((x) => x.id === ntEditId);
+  const n = { id: ntEditId || String(Date.now()), cat: ntDraft.cat, text, photos: ntDraft.photos, done: old ? old.done : false, time: old ? old.time : Date.now() };
+  try {
+    await ntPut(n);
+  } catch (e) {
+    return alert('儲存失敗，可能是手機空間不夠：' + e.message);
+  }
+  notes = notes.filter((x) => x.id !== n.id).concat(n);
+  ntResetDraft();
+  ntRenderList();
+}
+
+async function initNotes() {
+  document.querySelectorAll('#ntCatPick .chip').forEach((b) => (b.onclick = () => { ntDraft.cat = b.dataset.c; ntRenderDraft(); }));
+  document.querySelectorAll('#ntFilter .chip').forEach((b) => (b.onclick = () => { ntFilter = b.dataset.c; ntRenderList(); }));
+  $('ntFile').onchange = async (e) => {
+    const files = [...e.target.files];
+    e.target.value = '';
+    for (const f of files) ntDraft.photos.push(await shrinkImage(f));
+    ntRenderDraft();
+  };
+  $('ntSave').onclick = ntSave;
+  $('ntCancel').onclick = ntResetDraft;
+  $('ntViewer').onclick = () => ($('ntViewer').hidden = true);
+  try { notes = (await ntAll()) || []; } catch (e) { notes = []; $('ntList').innerHTML = '<div class="card error">這個瀏覽器不能存筆記（可能開了無痕模式）。</div>'; return; }
+  ntRenderDraft();
+  ntRenderList();
+}
+
 // ═════════════ 接上 app.js ═════════════
 window.onTabShow = (tab) => {
   if (tab === 'price') calcPrice();
@@ -620,4 +745,5 @@ window.onFxReady = () => calcPrice();
 initPrice();
 initTrip();
 initChecklist();
+initNotes();
 calcPrice();
