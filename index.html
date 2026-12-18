@@ -6,11 +6,11 @@
   <title>旅遊小幫手</title>
   <meta name="theme-color" content="#ecdac5">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="icon" href="icon-192.png?v=35" type="image/png">
-  <link rel="apple-touch-icon" href="icon-192.png?v=35">
+  <link rel="icon" href="icon-192.png?v=36" type="image/png">
+  <link rel="apple-touch-icon" href="icon-192.png?v=36">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="旅遊小幫手">
-  <link rel="stylesheet" href="style.css?v=35">
+  <link rel="stylesheet" href="style.css?v=36">
 </head>
 <body>
   <!-- 主選單：一打開 App 先看到這頁 -->
@@ -24,9 +24,8 @@
       <button data-go="trip" class="home-card wide"><i class="tic"></i><span><b>行前準備</b><small>出發時間、行前清單</small></span></button>
       <button data-go="price" class="home-card"><i class="tic"></i><b>匯率比價</b><small>換算匯率、圖片比價</small></button>
       <button data-go="ocr" class="home-card"><i class="tic"></i><b>翻譯</b><small>拍照翻譯、中文翻外文</small></button>
-      <button data-go="wc" class="home-card"><i class="tic"></i><b>附近</b><small>廁所、藥局、餐廳</small></button>
-      <button data-go="guide" class="home-card"><i class="tic"></i><b>導覽</b><small>附近景點介紹</small></button>
-      <button data-go="note" class="home-card"><i class="tic emo">📝</i><b>筆記</b><small>想買的、注意事項、照片</small></button>
+      <button data-go="wc" class="home-card"><i class="tic"></i><b>附近</b><small>廁所、藥局、餐廳、景點導覽</small></button>
+      <button data-go="note" class="home-card"><i class="tic"></i><b>筆記</b><small>想買的、注意事項、照片</small></button>
     </div>
   </section>
 
@@ -216,6 +215,11 @@
 
     <!-- 附近：廁所／藥局 -->
     <section id="tab-wc" class="tab" hidden>
+      <div class="seg" id="nearSeg">
+        <button data-n="find" class="on">🚻 廁所・藥局・餐廳</button>
+        <button data-n="guide">🏛️ 景點導覽</button>
+      </div>
+      <div id="nearFind">
       <div class="card">
         <div id="wcCats" class="chips"></div>
         <div class="row">
@@ -233,10 +237,8 @@
         <div id="wcNote" class="muted small"></div>
       </div>
       <div id="wcList"></div>
-    </section>
-
-    <!-- 歷史導覽 -->
-    <section id="tab-guide" class="tab" hidden>
+      </div>
+      <div id="nearGuide" hidden>
       <div class="card">
         <div class="row">
           <label class="grow">範圍
@@ -257,6 +259,7 @@
         <div class="muted small">每個景點先給一兩句概述，有興趣再點「繼續閱讀」。</div>
       </div>
       <div id="gdList"></div>
+      </div>
     </section>
 
     <section id="tab-note" class="tab" hidden>
@@ -295,13 +298,12 @@
     <button data-tab="price"><i class="tic"></i><span>匯率比價</span></button>
     <button data-tab="ocr" class="on"><i class="tic"></i><span>翻譯</span></button>
     <button data-tab="wc"><i class="tic"></i><span>附近</span></button>
-    <button data-tab="guide"><i class="tic"></i><span>導覽</span></button>
-    <button data-tab="note"><i class="tic emo">📝</i><span>筆記</span></button>
+    <button data-tab="note"><i class="tic"></i><span>筆記</span></button>
   </nav>
 
-  <script src="data.js?v=35"></script>
-  <script src="rules.js?v=35"></script>
-  <script src="app.js?v=35"></script>
-  <script src="more.js?v=35"></script>
+  <script src="data.js?v=36"></script>
+  <script src="rules.js?v=36"></script>
+  <script src="app.js?v=36"></script>
+  <script src="more.js?v=36"></script>
 </body>
 </html>

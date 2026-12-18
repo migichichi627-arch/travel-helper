@@ -151,6 +151,12 @@ function initHome() {
     window.scrollTo(0, 0);
   }));
   $('goHome').onclick = () => { updateHomeLoc(); $('home').hidden = false; };
+  // 「附近」裡切換：找廁所藥局餐廳／景點導覽
+  document.querySelectorAll('#nearSeg button').forEach((b) => (b.onclick = () => {
+    document.querySelectorAll('#nearSeg button').forEach((x) => x.classList.toggle('on', x === b));
+    $('nearFind').hidden = b.dataset.n !== 'find';
+    $('nearGuide').hidden = b.dataset.n !== 'guide';
+  }));
   updateHomeLoc();
 }
 function updateHomeLoc() {
